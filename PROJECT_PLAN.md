@@ -38,7 +38,15 @@
 
 ---
 
-## 3. Phase 0: core product (7 days)
+## 3. Phase 0: core product (7 days): ✅ built 2026-12-15
+
+> **Status:** micro-phases 0.1–0.7 are implemented and verified end to end in the browser (admin, teacher and student flows) and by API smoke tests.
+> **Deviations from the plan:**
+> - one httpOnly session cookie instead of an access + refresh pair;
+> - an offline AI fallback was added, so every feature works without an API key;
+> - the API serves the built web app from one Docker image.
+>
+> **Not done:** the hosted deployment needs Diksha's Render/Neon accounts (the Dockerfile is ready).
 
 **Phase goal:** the main features work end to end on a deployed URL. No optimisation and no heavy testing yet; only core logic gets unit tests.
 

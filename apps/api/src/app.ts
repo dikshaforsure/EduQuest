@@ -3,6 +3,9 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { pinoHttp } from "pino-http";
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { logger } from "./logger.js";
 import { errorHandler } from "./http.js";
 import { requireAuth } from "./auth.js";
@@ -19,7 +22,16 @@ import { masteryRouter } from "./routes/mastery.js";
 export function createApp() {
   const app = express();
   app.set("trust proxy", 1);
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          // Games are embedded only from Wordwall; everything else stays same-origin.
+          "frame-src": ["'self'", "https://wordwall.net", "https://www.wordwall.net"],
+        },
+      },
+    }),
+  );
   app.use(
     pinoHttp({
       logger,
@@ -49,6 +61,13 @@ export function createApp() {
   app.use("/api/mastery", masteryRouter);
 
   app.use("/api", (_req, res) => res.status(404).json({ error: { code: "NOT_FOUND", message: "No such endpoint" } }));
+
+  // In production the API also serves the built React app (one origin, so the session cookie just works).
+  const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web/dist");
+  if (existsSync(webDist)) {
+    app.use(express.static(webDist, { index: false, maxAge: "1h" }));
+    app.get(/^(?!\/api).*/, (_req, res) => res.sendFile(path.join(webDist, "index.html")));
+  }
   app.use(errorHandler);
   return app;
 }
