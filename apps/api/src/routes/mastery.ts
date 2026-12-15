@@ -6,6 +6,7 @@ import { assertSubjectAccess } from "../scope.js";
 import { MASTERED, pCorrect } from "../services/bkt.js";
 import { gamesForChapter } from "../services/recommend.js";
 import { answerHistory, predictKnowledge, skillKey } from "../services/ml.js";
+import { classAttention } from "../services/risk.js";
 
 export const masteryRouter = Router();
 
@@ -74,4 +75,14 @@ masteryRouter.get("/class", requireRole("TEACHER", "ADMIN"), async (req, res) =>
       }),
     ),
   });
+});
+
+/**
+ * Students in a subject's class who might need a check-in (Phase 2.3). Teachers and admins only;
+ * reasons in plain words, no scores.
+ */
+masteryRouter.get("/attention", requireRole("TEACHER", "ADMIN"), async (req, res) => {
+  const { subjectId } = z.object({ subjectId: z.string() }).parse(req.query);
+  const subject = await assertSubjectAccess(me(req), subjectId);
+  res.json(await classAttention(subject.classId));
 });

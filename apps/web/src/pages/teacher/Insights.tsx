@@ -4,6 +4,12 @@ import { api, qs } from "../../api";
 import { Card, Empty, PageHeader } from "../../components/ui";
 import { SubjectPicker } from "../../components/SubjectPicker";
 
+interface Attention {
+  engine: "ml" | "rules";
+  assignments: number;
+  students: { id: string; name: string; reasons: string[] }[];
+}
+
 interface Heatmap {
   subject: { name: string; className: string };
   chapters: string[];
@@ -26,6 +32,11 @@ export function TeacherInsights() {
     queryFn: () => api.get<Heatmap>(`/mastery/class${qs({ subjectId })}`),
     enabled: !!subjectId,
   });
+  const { data: attention } = useQuery({
+    queryKey: ["attention", subjectId],
+    queryFn: () => api.get<Attention>(`/mastery/attention${qs({ subjectId })}`),
+    enabled: !!subjectId,
+  });
   const weakest = data && Object.entries(data.classAverage).sort((a, b) => a[1] - b[1])[0];
 
   return (
@@ -40,6 +51,26 @@ export function TeacherInsights() {
           <p className="text-sm text-amber-900">
             Class gap: <b>{weakest[0]}</b> has the lowest average mastery ({Math.round(weakest[1] * 100)}%). Consider re-teaching it or
             assigning a game on this chapter.
+          </p>
+        </Card>
+      )}
+      {attention && attention.assignments > 0 && (
+        <Card title="Might need a check-in" className="mb-6">
+          {attention.students.length === 0 ? (
+            <p className="text-sm text-slate-600">Nobody stands out right now. Everyone is keeping up with assigned work.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {attention.students.map((s) => (
+                <li key={s.id} className="py-2">
+                  <p className="text-sm font-medium">{s.name}</p>
+                  <p className="text-xs text-slate-600">{s.reasons.join(" · ")}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-3 text-xs text-slate-500">
+            {attention.engine === "ml" ? "Suggested by a model trained on past course data" : "Based on recent activity and missed work"}. This is a
+            prompt to talk to the student, not a judgement, and students never see it.
           </p>
         </Card>
       )}

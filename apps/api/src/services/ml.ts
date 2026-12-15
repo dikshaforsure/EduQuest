@@ -12,7 +12,8 @@ import { prisma } from "../db.js";
  */
 
 const COOL_DOWN_MS = 30_000;
-let downUntil = 0;
+// Per endpoint: the risk model being switched off must not pause knowledge predictions.
+const downUntil = new Map<string, number>();
 
 const Prediction = z.object({
   skill: z.string(),
@@ -27,7 +28,7 @@ export type MlPrediction = z.infer<typeof Prediction>;
 export const mlConfigured = () => !!env.ML_SERVICE_URL;
 
 async function call<T>(path: string, body: unknown, schema: z.ZodType<T>): Promise<T | null> {
-  if (!env.ML_SERVICE_URL || Date.now() < downUntil) return null;
+  if (!env.ML_SERVICE_URL || Date.now() < (downUntil.get(path) ?? 0)) return null;
   try {
     const res = await fetch(new URL(path, env.ML_SERVICE_URL), {
       method: "POST",
@@ -38,16 +39,14 @@ async function call<T>(path: string, body: unknown, schema: z.ZodType<T>): Promi
     if (!res.ok) throw new Error(`ML service returned ${res.status}`);
     return schema.parse(await res.json());
   } catch (err) {
-    downUntil = Date.now() + COOL_DOWN_MS;
+    downUntil.set(path, Date.now() + COOL_DOWN_MS);
     logger.warn({ err: (err as Error).message, path }, "ML service unavailable, using local model");
     return null;
   }
 }
 
 /** For tests. */
-export const resetMlClient = () => {
-  downUntil = 0;
-};
+export const resetMlClient = () => downUntil.clear();
 
 export async function predictKnowledge(events: { skill: string; correct: boolean }[]) {
   if (!events.length) return null;
@@ -74,6 +73,24 @@ export async function answerHistory(studentId: string, subjectIds: string[]) {
     select: { subjectId: true, chapter: true, isCorrect: true },
   });
   return events.map((e) => ({ skill: skillKey(e.subjectId, e.chapter), correct: e.isCorrect }));
+}
+
+const RiskResponse = z.object({
+  model: z.string(),
+  students: z.array(
+    z.object({
+      id: z.string(),
+      score: z.number().min(0).max(1),
+      flagged: z.boolean(),
+      reasons: z.array(z.object({ feature: z.string(), value: z.number().nullable(), contribution: z.number() })),
+    }),
+  ),
+});
+export type RiskInput = { id: string; today: number; active_days: number[]; due: { due_day: number; submitted_day: number | null; score: number | null }[] };
+
+export async function predictRisk(students: RiskInput[]) {
+  if (!students.length) return null;
+  return call("/v1/risk/predict", { students }, RiskResponse);
 }
 
 export const skillKey = (subjectId: string, chapter: string) => `${subjectId}::${chapter}`;
