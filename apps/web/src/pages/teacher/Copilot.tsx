@@ -9,7 +9,7 @@ import { QuestionEditor } from "./QuestionEditor";
 interface GenResult {
   created: number;
   rejected: number;
-  mode: "claude" | "offline";
+  mode: "claude" | "gemini" | "offline";
 }
 
 export function TeacherCopilot() {
@@ -93,7 +93,7 @@ export function TeacherCopilot() {
                 <p className="text-sm text-slate-600">
                   Created {gen.data.created} draft{gen.data.created === 1 ? "" : "s"}
                   {gen.data.rejected > 0 && `, discarded ${gen.data.rejected} that failed validation or were duplicates`}.{" "}
-                  <Badge tone={gen.data.mode === "claude" ? "green" : "amber"}>{gen.data.mode === "claude" ? "Claude" : "Offline engine"}</Badge>
+                  <Badge tone={gen.data.mode === "offline" ? "amber" : "green"}>{{ claude: "Claude", gemini: "Gemini", offline: "Offline engine" }[gen.data.mode]}</Badge>
                 </p>
               )}
             </div>

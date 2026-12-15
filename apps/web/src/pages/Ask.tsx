@@ -51,7 +51,7 @@ export function Ask() {
                   📄 {c.documentTitle}, p.{c.page}
                 </Badge>
               ))}
-              <span className="ml-auto text-xs text-slate-400">{r.mode === "claude" ? "Answered by Claude" : "Offline answer (quoted from material)"}</span>
+              <span className="ml-auto text-xs text-slate-400">{{ claude: "Answered by Claude", gemini: "Answered by Gemini", offline: "Offline answer (quoted from material)" }[r.mode]}</span>
             </div>
           </Card>
         ))}

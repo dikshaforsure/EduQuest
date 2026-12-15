@@ -12,7 +12,7 @@ interface Stats {
   questions: number;
 }
 interface Usage {
-  mode: "claude" | "offline";
+  mode: "claude" | "gemini" | "offline";
   last30Days: { calls: number; inputTokens: number; outputTokens: number; costUsd: number };
   byFeature: { feature: string; calls: number; inputTokens: number | null; outputTokens: number | null; costUsd: number | null }[];
 }
@@ -41,7 +41,7 @@ export function AdminDashboard() {
       )}
       <Card
         title="AI usage (last 30 days)"
-        action={usage.data && <Badge tone={usage.data.mode === "claude" ? "green" : "amber"}>{usage.data.mode === "claude" ? "Claude connected" : "Offline mode"}</Badge>}
+        action={usage.data && <Badge tone={usage.data.mode === "offline" ? "amber" : "green"}>{{ claude: "Claude connected", gemini: "Gemini connected", offline: "Offline mode" }[usage.data.mode]}</Badge>}
       >
         {usage.data && (
           <>
@@ -53,8 +53,8 @@ export function AdminDashboard() {
             </div>
             {usage.data.mode === "offline" && (
               <p className="text-sm text-slate-500">
-                No Claude API key is set, so AI features use the built-in offline engine (extractive answers and cloze questions). Set
-                ANTHROPIC_API_KEY on the server to switch to Claude.
+                No AI key is set, so AI features use the built-in offline engine (extractive answers and cloze questions). Set
+                ANTHROPIC_API_KEY (primary) or GEMINI_API_KEY on the server to switch on AI.
               </p>
             )}
             {usage.data.byFeature.length > 0 && (

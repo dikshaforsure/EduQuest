@@ -8,14 +8,25 @@ import { HttpError } from "../http.js";
 import type { RetrievedChunk } from "./rag.js";
 
 /**
- * All Claude calls go through here, so guardrails, cost logging and fallback live in one place.
- * With no ANTHROPIC_API_KEY the app runs in "offline" mode (see offline.ts).
+ * All LLM calls go through here, so guardrails, cost logging and fallback live in one place.
+ *
+ * Provider chain: Claude (primary) -> Gemini (secondary) -> offline engine (in the routes).
+ * A provider is in the chain only if its key is set. Both providers get the same prompt and
+ * must return the same Zod-validated shape, so the routes never know which one answered.
  */
-const client = env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 60_000 }) : null;
+export type Provider = "claude" | "gemini";
+export type AiMode = Provider | "offline";
 
-export const aiMode = (): "claude" | "offline" => (client ? "claude" : "offline");
+const claude = env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 2, timeout: 60_000 }) : null;
 
-// USD per million tokens (input, output). Used for the admin cost view.
+export const providers = (): Provider[] => [
+  ...(claude ? (["claude"] as const) : []),
+  ...(env.GEMINI_API_KEY ? (["gemini"] as const) : []),
+];
+export const aiMode = (): AiMode => providers()[0] ?? "offline";
+
+// USD per million tokens (input, output), for the admin cost view. Unlisted models log $0
+// (e.g. Gemini on the free tier); tokens are still recorded.
 const PRICES: Record<string, [number, number]> = {
   "claude-sonnet-5-5": [2, 10],
   "claude-opus-5-5": [4, 20],
@@ -54,19 +65,115 @@ interface Ctx {
   userId: string;
 }
 
-function guardStop(msg: Anthropic.Message) {
-  if (msg.stop_reason === "refusal") throw new HttpError(422, "The AI declined this request. Try rephrasing it.", "AI_REFUSED");
-  if (msg.stop_reason === "max_tokens") throw new HttpError(502, "The AI response was cut off. Please try again.", "AI_TRUNCATED");
+interface GenRequest<S extends z.ZodType> {
+  feature: string;
+  schema: S;
+  system: string;
+  user: string;
+  maxTokens: number;
+  effort: "low" | "medium";
 }
 
-function wrapApiError(err: unknown): never {
-  if (err instanceof HttpError) throw err;
-  if (err instanceof Anthropic.RateLimitError) throw new HttpError(429, "AI is busy right now, try again shortly", "AI_RATE_LIMIT");
-  if (err instanceof Anthropic.APIError) {
-    logger.error({ status: err.status, message: err.message }, "Claude API error");
+/** Errors after which the next provider (and finally the offline engine) should be tried. */
+const FALLBACK_CODES = new Set(["AI_UNAVAILABLE", "AI_RATE_LIMIT", "AI_BAD_OUTPUT", "AI_TRUNCATED"]);
+export const isFallbackError = (e: unknown) => e instanceof HttpError && FALLBACK_CODES.has(e.code);
+
+const refused = () => new HttpError(422, "The AI declined this request. Try rephrasing it.", "AI_REFUSED");
+const truncated = () => new HttpError(502, "The AI response was cut off. Please try again.", "AI_TRUNCATED");
+const badOutput = () => new HttpError(502, "AI returned an unreadable response", "AI_BAD_OUTPUT");
+
+async function callClaude<S extends z.ZodType>(ctx: Ctx, r: GenRequest<S>): Promise<z.infer<S>> {
+  try {
+    const msg = await claude!.messages.parse({
+      model: env.CLAUDE_MODEL,
+      max_tokens: r.maxTokens,
+      output_config: { effort: r.effort, format: zodOutputFormat(r.schema) },
+      system: r.system,
+      messages: [{ role: "user", content: r.user }],
+    });
+    await logUsage({ ...ctx, feature: r.feature, model: env.CLAUDE_MODEL, inputTokens: msg.usage.input_tokens, outputTokens: msg.usage.output_tokens });
+    if (msg.stop_reason === "refusal") throw refused();
+    if (msg.stop_reason === "max_tokens") throw truncated();
+    if (!msg.parsed_output) throw badOutput();
+    return msg.parsed_output as z.infer<S>;
+  } catch (err) {
+    if (err instanceof HttpError) throw err;
+    if (err instanceof Anthropic.RateLimitError) throw new HttpError(429, "AI is busy right now, try again shortly", "AI_RATE_LIMIT");
+    if (err instanceof Anthropic.APIError) {
+      logger.error({ status: err.status, message: err.message }, "Claude API error");
+      throw new HttpError(502, "AI service is unavailable right now", "AI_UNAVAILABLE");
+    }
+    throw err;
+  }
+}
+
+/** Gemini REST generateContent with JSON output. The response is still validated with the same Zod schema. */
+async function callGemini<S extends z.ZodType>(ctx: Ctx, r: GenRequest<S>): Promise<z.infer<S>> {
+  const { $schema: _drop, ...jsonSchema } = z.toJSONSchema(r.schema) as Record<string, unknown>;
+  let res: Response;
+  try {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY! },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: r.system }] },
+        contents: [{ role: "user", parts: [{ text: r.user }] }],
+        generationConfig: { maxOutputTokens: r.maxTokens, responseMimeType: "application/json", responseJsonSchema: jsonSchema },
+      }),
+      signal: AbortSignal.timeout(60_000),
+    });
+  } catch (err) {
+    logger.error({ err: (err as Error).message }, "Gemini network error");
     throw new HttpError(502, "AI service is unavailable right now", "AI_UNAVAILABLE");
   }
-  throw err;
+  if (res.status === 429) throw new HttpError(429, "AI is busy right now, try again shortly", "AI_RATE_LIMIT");
+  if (!res.ok) {
+    // Never log the key; the body holds Google's error message only.
+    logger.error({ status: res.status, body: (await res.text()).slice(0, 500) }, "Gemini API error");
+    throw new HttpError(502, "AI service is unavailable right now", "AI_UNAVAILABLE");
+  }
+  const data = (await res.json()) as {
+    candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
+    promptFeedback?: { blockReason?: string };
+    usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
+  };
+  const u = data.usageMetadata ?? {};
+  await logUsage({
+    ...ctx,
+    feature: r.feature,
+    model: env.GEMINI_MODEL,
+    inputTokens: u.promptTokenCount ?? 0,
+    outputTokens: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0),
+  });
+  const cand = data.candidates?.[0];
+  if (data.promptFeedback?.blockReason || ["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"].includes(cand?.finishReason ?? "")) {
+    throw refused();
+  }
+  if (cand?.finishReason === "MAX_TOKENS") throw truncated();
+  const text = cand?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+  try {
+    return r.schema.parse(JSON.parse(text)) as z.infer<S>;
+  } catch {
+    logger.warn({ preview: text.slice(0, 200) }, "Gemini output failed validation");
+    throw badOutput();
+  }
+}
+
+/** Try each configured provider in order; move on only for errors where another provider may succeed. */
+async function generate<S extends z.ZodType>(ctx: Ctx, r: GenRequest<S>): Promise<{ data: z.infer<S>; provider: Provider }> {
+  const chain = providers();
+  if (!chain.length) throw new HttpError(502, "No AI provider configured", "AI_UNAVAILABLE");
+  let last: unknown;
+  for (const p of chain) {
+    try {
+      return { data: await (p === "claude" ? callClaude(ctx, r) : callGemini(ctx, r)), provider: p };
+    } catch (err) {
+      if (!isFallbackError(err)) throw err;
+      logger.warn({ provider: p, code: (err as HttpError).code }, "AI provider failed, trying next");
+      last = err;
+    }
+  }
+  throw last;
 }
 
 const AnswerSchema = z.object({
@@ -75,26 +182,18 @@ const AnswerSchema = z.object({
   sourceIds: z.array(z.number().int()).describe("ids of the <source> blocks the answer relies on"),
 });
 
-export async function claudeAnswer(ctx: Ctx, question: string, chunks: RetrievedChunk[]) {
-  if (!client) throw new Error("Claude not configured");
-  try {
-    const msg = await client.messages.parse({
-      model: env.CLAUDE_MODEL,
-      max_tokens: 2000,
-      output_config: { effort: "low", format: zodOutputFormat(AnswerSchema) },
-      system: `${SAFETY}\nAnswer ONLY from the provided sources. If they do not contain the answer, set answerable to false. Cite the source ids you used.`,
-      messages: [{ role: "user", content: `${wrapSources(chunks)}\n\nStudent question: ${question}` }],
-    });
-    await logUsage({ ...ctx, feature: "ask", model: env.CLAUDE_MODEL, inputTokens: msg.usage.input_tokens, outputTokens: msg.usage.output_tokens });
-    guardStop(msg);
-    const out = msg.parsed_output;
-    if (!out) throw new HttpError(502, "AI returned an unreadable answer", "AI_BAD_OUTPUT");
-    // Keep only citations that point at sources we actually sent.
-    const used = out.sourceIds.map((n) => n - 1).filter((i) => i >= 0 && i < chunks.length);
-    return { answerable: out.answerable && used.length > 0, answer: out.answer, used };
-  } catch (err) {
-    wrapApiError(err);
-  }
+export async function llmAnswer(ctx: Ctx, question: string, chunks: RetrievedChunk[]) {
+  const { data, provider } = await generate(ctx, {
+    feature: "ask",
+    schema: AnswerSchema,
+    maxTokens: 2000,
+    effort: "low",
+    system: `${SAFETY}\nAnswer ONLY from the provided sources. If they do not contain the answer, set answerable to false. Cite the source ids you used.`,
+    user: `${wrapSources(chunks)}\n\nStudent question: ${question}`,
+  });
+  // Keep only citations that point at sources we actually sent.
+  const used = [...new Set(data.sourceIds.map((n) => n - 1).filter((i) => i >= 0 && i < chunks.length))];
+  return { answerable: data.answerable && used.length > 0, answer: data.answer, used, provider };
 }
 
 const QuestionsSchema = z.object({
@@ -109,30 +208,18 @@ const QuestionsSchema = z.object({
   ),
 });
 
-export async function claudeQuestions(
+export async function llmQuestions(
   ctx: Ctx,
   chunks: RetrievedChunk[],
   opts: { chapter: string; count: number; difficulty: string; grade: number; board: string },
 ) {
-  if (!client) throw new Error("Claude not configured");
-  try {
-    const msg = await client.messages.parse({
-      model: env.CLAUDE_MODEL,
-      max_tokens: 8000,
-      output_config: { effort: "medium", format: zodOutputFormat(QuestionsSchema) },
-      system: `${SAFETY}\nYou write multiple-choice practice questions for teachers to review. Base every question strictly on the sources. Each question has exactly 4 plausible options and one correct answer.`,
-      messages: [
-        {
-          role: "user",
-          content: `${wrapSources(chunks)}\n\nWrite ${opts.count} ${opts.difficulty} multiple-choice questions for Class ${opts.grade} (${opts.board} board), chapter "${opts.chapter}".`,
-        },
-      ],
-    });
-    await logUsage({ ...ctx, feature: "generate_questions", model: env.CLAUDE_MODEL, inputTokens: msg.usage.input_tokens, outputTokens: msg.usage.output_tokens });
-    guardStop(msg);
-    if (!msg.parsed_output) throw new HttpError(502, "AI returned unreadable questions", "AI_BAD_OUTPUT");
-    return msg.parsed_output.questions.map((q) => ({ ...q, sourceIndex: q.sourceId - 1 }));
-  } catch (err) {
-    wrapApiError(err);
-  }
+  const { data, provider } = await generate(ctx, {
+    feature: "generate_questions",
+    schema: QuestionsSchema,
+    maxTokens: 8000,
+    effort: "medium",
+    system: `${SAFETY}\nYou write multiple-choice practice questions for teachers to review. Base every question strictly on the sources. Each question has exactly 4 plausible options and one correct answer.`,
+    user: `${wrapSources(chunks)}\n\nWrite ${opts.count} ${opts.difficulty} multiple-choice questions for Class ${opts.grade} (${opts.board} board), chapter "${opts.chapter}".`,
+  });
+  return { questions: data.questions.map((q) => ({ ...q, sourceIndex: q.sourceId - 1 })), provider };
 }

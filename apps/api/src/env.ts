@@ -7,6 +7,9 @@ const schema = z.object({
   WEB_ORIGIN: z.string().default("http://localhost:5173"),
   ANTHROPIC_API_KEY: z.string().optional(),
   CLAUDE_MODEL: z.string().default("claude-sonnet-5-5"),
+  // Secondary provider, used when Claude is not configured or fails.
+  GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().default("gemini-3.5-flash-lite"),
   UPLOAD_DIR: z.string().default("./uploads"),
   NODE_ENV: z.string().default("development"),
 });

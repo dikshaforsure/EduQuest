@@ -4,11 +4,11 @@ import { z } from "zod";
 import type { AskResponse } from "@eduquest/shared";
 import { prisma } from "../db.js";
 import { me, requireRole } from "../auth.js";
-import { HttpError, badRequest, notFound, parse } from "../http.js";
+import { badRequest, notFound, parse } from "../http.js";
 import { logger } from "../logger.js";
 import { assertSubjectAccess } from "../scope.js";
 import { MIN_RELEVANCE, retrieve, type RetrievedChunk } from "../services/rag.js";
-import { aiMode, claudeAnswer, claudeQuestions } from "../services/llm.js";
+import { aiMode, isFallbackError, llmAnswer, llmQuestions, type AiMode } from "../services/llm.js";
 import { clozeQuestions, extractiveAnswer, type DraftQuestion } from "../services/offline.js";
 import { questionBody } from "./questions.js";
 
@@ -26,7 +26,6 @@ const aiLimiter = rateLimit({
 
 const NOT_FOUND = "I couldn't find this in your class material. Try rephrasing, or ask your teacher to upload notes on this topic.";
 const cleanText = (s: string) => s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim();
-const isUnavailable = (e: unknown) => e instanceof HttpError && e.code === "AI_UNAVAILABLE";
 
 aiRouter.post("/ask", aiLimiter, async (req, res) => {
   const body = parse(z.object({ subjectId: z.string(), question: z.string().max(500).transform(cleanText).pipe(z.string().min(3)) }), req.body);
@@ -46,16 +45,16 @@ aiRouter.post("/ask", aiLimiter, async (req, res) => {
     return res.json(out);
   }
 
-  if (aiMode() === "claude") {
+  if (aiMode() !== "offline") {
     try {
-      const r = await claudeAnswer({ schoolId: u.schoolId, userId: u.id }, body.question, relevant);
+      const r = await llmAnswer({ schoolId: u.schoolId, userId: u.id }, body.question, relevant);
       const out: AskResponse = r.answerable
-        ? { answer: r.answer, grounded: true, citations: cite(r.used.map((i) => relevant[i])), mode: "claude" }
-        : { answer: "Your class material doesn't answer this clearly. Try asking your teacher.", grounded: false, citations: [], mode: "claude" };
+        ? { answer: r.answer, grounded: true, citations: cite(r.used.map((i) => relevant[i])), mode: r.provider }
+        : { answer: "Your class material doesn't answer this clearly. Try asking your teacher.", grounded: false, citations: [], mode: r.provider };
       return res.json(out);
     } catch (err) {
-      if (!isUnavailable(err)) throw err;
-      logger.warn("Claude unavailable, falling back to offline answer");
+      if (!isFallbackError(err)) throw err;
+      logger.warn("All AI providers unavailable, falling back to offline answer");
     }
   }
   const r = extractiveAnswer(body.question, relevant);
@@ -93,18 +92,20 @@ aiRouter.post("/generate-questions", requireRole("TEACHER"), aiLimiter, async (r
   if (!chunks.length) throw badRequest("Upload a PDF for this subject first; questions are generated from your material");
 
   let drafts: DraftQuestion[] = [];
-  let mode = aiMode();
-  if (mode === "claude") {
+  let mode: AiMode = aiMode();
+  if (mode !== "offline") {
     try {
-      drafts = await claudeQuestions({ schoolId: u.schoolId, userId: u.id }, chunks, {
+      const r = await llmQuestions({ schoolId: u.schoolId, userId: u.id }, chunks, {
         chapter: body.chapter,
         count: body.count,
         difficulty: body.difficulty,
         grade: subject.class.grade,
         board: subject.class.board,
       });
+      drafts = r.questions;
+      mode = r.provider;
     } catch (err) {
-      if (!isUnavailable(err)) throw err;
+      if (!isFallbackError(err)) throw err;
       mode = "offline";
     }
   }

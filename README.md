@@ -64,7 +64,7 @@ flowchart LR
 | Backend | Node.js 22, Express 5, TypeScript (run with `tsx`), Zod | Express 5 handles async errors natively; Zod validates every input |
 | Database | PostgreSQL 16 + pgvector (HNSW index), Prisma ORM | One database for relational data and vectors |
 | Embeddings | `Xenova/multilingual-e5-small` via `@huggingface/transformers` | Runs locally on CPU, costs nothing per call, handles English and Tamil (a Tamil question retrieves English notes) |
-| LLM | Claude (`@anthropic-ai/sdk`, `messages.parse` + Zod structured output) | Typed, validated output; refusal and truncation handling |
+| LLM | Claude primary (`@anthropic-ai/sdk`, `messages.parse` + Zod structured output), Gemini secondary (REST, JSON schema output) | Typed, validated output from either provider; refusal and truncation handling; no lock-in to one vendor |
 | ML | Bayesian Knowledge Tracing in TypeScript (`services/bkt.ts`) | Interpretable, unit-tested against hand calculations |
 | Security | argon2 passwords, signed httpOnly cookie, helmet (CSP allows only Wordwall frames), rate limits, magic-byte PDF check | |
 | Shared | `packages/shared`: types used by both apps | |
@@ -80,7 +80,7 @@ flowchart LR
   - local embeddings, so retrieval costs no tokens;
   - the LLM is skipped entirely when retrieval finds nothing relevant;
   - token and cost logging per feature.
-- **Graceful degradation:** with no API key, or if Claude is down, an offline engine takes over (extractive answers, cloze questions), so the app never breaks.
+- **Graceful degradation:** a provider chain, Claude → Gemini → offline engine. Each provider is used only if its key is set; if one is down, rate-limited or returns invalid output, the next one answers. Both must return the same Zod-validated shape. With no keys, the offline engine (extractive answers, cloze questions) keeps every feature working.
 - **Tenant isolation:** every vector search is filtered by `schoolId` and `subjectId`.
 
 ## The ML: Bayesian Knowledge Tracing
@@ -116,7 +116,7 @@ Open http://localhost:5173. The seeded demo accounts all use the password `Demo@
 | Teacher (Science, 7-A) | teacher@demo.school |
 | Students (7-A) | arjun@ / priya@ / karthik@demo.school |
 
-To try the AI features, sign in as the teacher, open **Documents**, upload `samples/acids-bases-notes.pdf`, then use **AI Copilot** and **Ask the Syllabus**. The first upload downloads the embedding model (~120 MB, once). Set `ANTHROPIC_API_KEY` in `apps/api/.env` to use Claude; without it, the offline engine is used.
+To try the AI features, sign in as the teacher, open **Documents**, upload `samples/acids-bases-notes.pdf`, then use **AI Copilot** and **Ask the Syllabus**. The first upload downloads the embedding model (~120 MB, once). Set `ANTHROPIC_API_KEY` (primary) and/or `GEMINI_API_KEY` (secondary, free key from Google AI Studio) in `apps/api/.env`; with neither, the offline engine is used. The API logs the active chain at startup.
 
 ```bash
 npm test                     # API unit tests (Vitest)

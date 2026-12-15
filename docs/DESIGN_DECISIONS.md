@@ -42,7 +42,8 @@ The *why* behind each choice, with the alternative and when we'd switch.
   - `effort: low` for Q&A, `medium` for generation;
   - `max_tokens` caps and a rate limit of 30 calls per user per 10 minutes;
   - per-call token and cost logging (`AiUsage`).
-- **Fallback:** with no key, or a 5xx/connection error, the offline engine takes over (extractive answers, cloze questions with frequency-based key terms).
+- **Provider chain:** Claude (primary) → Gemini (secondary) → offline engine. Only providers with a key are in the chain. Both get the same prompt and must pass the same Zod schema, so routes don't know which one answered. Fall-through happens on unavailable, rate-limited, truncated or invalid output; a refusal is final. Gemini is called over REST (no extra SDK) with a JSON schema generated from the Zod schema.
+- **Offline fallback:** with no keys, or if every provider fails, extractive answers and cloze questions (frequency-based key terms) keep the app working.
 
 ## ML: Bayesian Knowledge Tracing
 - **Why BKT first:** it is interpretable (four probabilities a teacher can understand), works from the first answer with no training data, and is the standard baseline in learning analytics.

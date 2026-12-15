@@ -18,6 +18,9 @@ export interface Me {
   classId: string | null;
 }
 
+/** Which engine produced an AI result. */
+export type AiMode = "claude" | "gemini" | "offline";
+
 export interface Citation {
   chunkId: string;
   documentTitle: string;
@@ -28,5 +31,5 @@ export interface AskResponse {
   answer: string;
   grounded: boolean;
   citations: Citation[];
-  mode: "claude" | "offline";
+  mode: AiMode;
 }
