@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, qs } from "../../api";
 import type { DocumentRow, Question } from "../../types";
@@ -13,6 +14,7 @@ interface GenResult {
 }
 
 export function TeacherCopilot() {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const [subjectId, setSubjectId] = useState("");
   const docs = useQuery({
@@ -42,13 +44,13 @@ export function TeacherCopilot() {
   return (
     <>
       <PageHeader
-        title="AI Copilot"
-        subtitle="Generate practice questions from your own uploaded material. Nothing reaches students until you approve it."
+        title={t("nav.copilot")}
+        subtitle={t("copilot.subtitle")}
         action={<SubjectPicker value={subjectId} onChange={setSubjectId} />}
       />
-      <Card title="Generate questions" className="mb-6">
+      <Card title={t("copilot.generate")} className="mb-6">
         {!ready.length ? (
-          <Empty>Upload a PDF in Documents first. Questions are generated only from your material.</Empty>
+          <Empty>{t("copilot.noDocs")}</Empty>
         ) : (
           <form
             className="grid gap-3 md:grid-cols-5"
@@ -57,9 +59,9 @@ export function TeacherCopilot() {
               gen.mutate();
             }}
           >
-            <Field label="From document">
+            <Field label={t("copilot.fromDoc")}>
               <Select value={form.documentId} onChange={(e) => setForm({ ...form, documentId: e.target.value })}>
-                <option value="">All documents</option>
+                <option value="">{t("copilot.allDocs")}</option>
                 {ready.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.title}
@@ -67,42 +69,42 @@ export function TeacherCopilot() {
                 ))}
               </Select>
             </Field>
-            <Field label="Chapter / topic" hint="Used to find passages and to track mastery">
-              <Input placeholder="Acids, bases and neutral substances" value={form.chapter} onChange={(e) => setForm({ ...form, chapter: e.target.value })} required />
+            <Field label={t("gameRepo.chapter")} hint={t("copilot.chapterHint")}>
+              <Input placeholder={t("copilot.chapterPlaceholder")} value={form.chapter} onChange={(e) => setForm({ ...form, chapter: e.target.value })} required />
             </Field>
-            <Field label="How many">
+            <Field label={t("copilot.howMany")}>
               <Select value={form.count} onChange={(e) => setForm({ ...form, count: e.target.value })}>
                 {[3, 5, 8, 10, 15].map((n) => (
                   <option key={n}>{n}</option>
                 ))}
               </Select>
             </Field>
-            <Field label="Difficulty">
+            <Field label={t("copilot.difficulty")}>
               <Select value={form.difficulty} onChange={(e) => setForm({ ...form, difficulty: e.target.value })}>
-                <option value="easy">Easy</option>
-                <option value="medium">Medium</option>
-                <option value="hard">Hard</option>
+                <option value="easy">{t("difficulty.easy")}</option>
+                <option value="medium">{t("difficulty.medium")}</option>
+                <option value="hard">{t("difficulty.hard")}</option>
               </Select>
             </Field>
             <div className="flex items-end">
-              <Button disabled={gen.isPending}>{gen.isPending ? "Generating…" : "Generate drafts"}</Button>
+              <Button disabled={gen.isPending}>{gen.isPending ? t("copilot.generating") : t("copilot.generateDrafts")}</Button>
             </div>
             <div className="md:col-span-5">
               <ErrorText error={gen.error} />
               {gen.data && (
                 <p className="text-sm text-slate-600">
-                  Created {gen.data.created} draft{gen.data.created === 1 ? "" : "s"}
-                  {gen.data.rejected > 0 && `, discarded ${gen.data.rejected} that failed validation or were duplicates`}.{" "}
-                  <Badge tone={gen.data.mode === "offline" ? "amber" : "green"}>{{ claude: "Claude", gemini: "Gemini", offline: "Offline engine" }[gen.data.mode]}</Badge>
+                  {t("copilot.created", { count: gen.data.created })}
+                  {gen.data.rejected > 0 && ` ${t("copilot.discarded", { count: gen.data.rejected })}`}{" "}
+                  <Badge tone={gen.data.mode === "offline" ? "amber" : "green"}>{gen.data.mode === "offline" ? t("copilot.offline") : gen.data.mode === "claude" ? "Claude" : "Gemini"}</Badge>
                 </p>
               )}
             </div>
           </form>
         )}
       </Card>
-      <Card title={`Drafts to review (${drafts.data?.length ?? 0})`}>
+      <Card title={t("copilot.drafts", { count: drafts.data?.length ?? 0 })}>
         {!drafts.data?.length ? (
-          <Empty>No drafts waiting. Generated questions appear here for review.</Empty>
+          <Empty>{t("copilot.noDrafts")}</Empty>
         ) : (
           <div className="space-y-3">
             {drafts.data.map((q) => (

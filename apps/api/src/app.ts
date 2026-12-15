@@ -7,8 +7,8 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { logger } from "./logger.js";
-import { errorHandler } from "./http.js";
-import { requireAuth } from "./auth.js";
+import { errorHandler, forbidden } from "./http.js";
+import { me, requireAuth } from "./auth.js";
 import { authRouter } from "./routes/auth.js";
 import { adminRouter } from "./routes/admin.js";
 import { gamesRouter } from "./routes/games.js";
@@ -20,6 +20,8 @@ import { aiRouter } from "./routes/ai.js";
 import { masteryRouter } from "./routes/mastery.js";
 import { analyticsRouter } from "./routes/analytics.js";
 import { coachRouter } from "./routes/coach.js";
+import { notificationsRouter } from "./routes/notifications.js";
+import { parentRouter } from "./routes/parent.js";
 
 export function createApp() {
   const app = express();
@@ -53,6 +55,14 @@ export function createApp() {
 
   // Everything below needs a signed-in user.
   app.use("/api", requireAuth);
+  // Parents only ever see their own children's progress and their notifications. Fencing them here
+  // means no other route has to remember that a non-student is not necessarily staff.
+  app.use("/api", (req, _res, next) => {
+    if (me(req).role === "PARENT" && !/^\/(parent|notifications)(\/|$)/.test(req.path)) throw forbidden("Parents can only use the parent pages");
+    next();
+  });
+  app.use("/api/parent", parentRouter);
+  app.use("/api/notifications", notificationsRouter);
   app.use("/api", adminRouter);
   app.use("/api/games", gamesRouter);
   app.use("/api/assignments", assignmentsRouter);

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { api } from "../../api";
 import { Button, Card, ErrorText, Loading, PageHeader } from "../../components/ui";
 
@@ -16,6 +17,7 @@ export function StudentQuiz() {
   const assignmentId = params.get("assignment") ?? undefined;
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const { t } = useTranslation();
   const quiz = useQuery({ queryKey: ["take", quizId], queryFn: () => api.get<TakeQuiz>(`/quizzes/${quizId}`) });
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -34,14 +36,14 @@ export function StudentQuiz() {
   });
 
   if (quiz.isLoading) return <Loading />;
-  if (quiz.error || !quiz.data) return <ErrorText error={quiz.error ?? "Quiz not found"} />;
+  if (quiz.error || !quiz.data) return <ErrorText error={quiz.error ?? t("quiz.notFound")} />;
   const qs = quiz.data.questions;
   const q = qs[i];
   const answered = Object.keys(answers).length;
 
   return (
     <>
-      <PageHeader title={quiz.data.title} subtitle={`Question ${i + 1} of ${qs.length} · ${answered} answered`} />
+      <PageHeader title={quiz.data.title} subtitle={t("quiz.progress", { n: i + 1, total: qs.length, answered })} />
       <div className="mb-4 h-2 overflow-hidden rounded-full bg-slate-100">
         <div className="h-full bg-indigo-500 transition-all" style={{ width: `${(answered / qs.length) * 100}%` }} />
       </div>
@@ -69,13 +71,13 @@ export function StudentQuiz() {
         </div>
         <div className="mt-6 flex items-center gap-2">
           <Button variant="secondary" disabled={i === 0} onClick={() => setI(i - 1)}>
-            Back
+            {t("common.back")}
           </Button>
           {i < qs.length - 1 ? (
-            <Button onClick={() => setI(i + 1)}>Next</Button>
+            <Button onClick={() => setI(i + 1)}>{t("common.next")}</Button>
           ) : (
             <Button disabled={answered < qs.length || submit.isPending} onClick={() => submit.mutate()}>
-              {submit.isPending ? "Submitting…" : answered < qs.length ? `Answer all ${qs.length} to submit` : "Submit quiz"}
+              {submit.isPending ? t("quiz.submitting") : answered < qs.length ? t("quiz.answerAll", { total: qs.length }) : t("quiz.submit")}
             </Button>
           )}
         </div>

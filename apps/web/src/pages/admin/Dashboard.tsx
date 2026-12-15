@@ -1,7 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { api } from "../../api";
 import { useMe } from "../../auth";
-import { Badge, Card, Loading, PageHeader } from "../../components/ui";
+import { Badge, Button, Card, ErrorText, Loading, PageHeader } from "../../components/ui";
 
 interface Stats {
   classes: number;
@@ -22,13 +23,18 @@ interface Usage {
 }
 
 export function AdminDashboard() {
+  const { t } = useTranslation();
   const { data: me } = useMe();
   const stats = useQuery({ queryKey: ["stats"], queryFn: () => api.get<Stats>("/stats") });
   const usage = useQuery({ queryKey: ["ai-usage"], queryFn: () => api.get<Usage>("/ai/usage") });
+  // Phase 2.5: run the hourly reminder or Sunday summary job now (deduplicated, so safe to repeat).
+  const runJob = useMutation({
+    mutationFn: (name: "due-reminders" | "weekly-summaries") => api.post<Record<string, number>>(`/jobs/${name}`),
+  });
 
   return (
     <>
-      <PageHeader title={me?.schoolName ?? "Dashboard"} subtitle="School overview" />
+      <PageHeader title={me?.schoolName ?? t("nav.dashboard")} subtitle={t("dashboard.subtitle")} />
       {stats.isLoading ? (
         <Loading />
       ) : (
@@ -37,52 +43,51 @@ export function AdminDashboard() {
             {Object.entries(stats.data).map(([k, v]) => (
               <Card key={k}>
                 <div className="text-3xl font-bold text-slate-900">{v}</div>
-                <div className="text-sm capitalize text-slate-500">{k === "questions" ? "approved questions" : k}</div>
+                <div className="text-sm text-slate-500">{t(`dashboard.stats.${k as keyof Stats}`)}</div>
               </Card>
             ))}
           </div>
         )
       )}
       <Card
-        title="AI usage (last 30 days)"
-        action={usage.data && <Badge tone={usage.data.mode === "offline" ? "amber" : "green"}>{{ claude: "Claude connected", gemini: "Gemini connected", offline: "Offline mode" }[usage.data.mode]}</Badge>}
+        title={t("dashboard.usage")}
+        action={usage.data && <Badge tone={usage.data.mode === "offline" ? "amber" : "green"}>{t(`dashboard.mode.${usage.data.mode}`)}</Badge>}
       >
         {usage.data && (
           <>
             <div className="mb-4 grid grid-cols-2 gap-4 md:grid-cols-4">
-              <Metric label="AI calls" value={usage.data.last30Days.calls} />
-              <Metric label="Input tokens" value={usage.data.last30Days.inputTokens.toLocaleString()} />
-              <Metric label="Output tokens" value={usage.data.last30Days.outputTokens.toLocaleString()} />
-              <Metric label="Estimated cost" value={`$${usage.data.last30Days.costUsd.toFixed(4)}`} />
+              <Metric label={t("dashboard.calls")} value={usage.data.last30Days.calls} />
+              <Metric label={t("dashboard.inTokens")} value={usage.data.last30Days.inputTokens.toLocaleString()} />
+              <Metric label={t("dashboard.outTokens")} value={usage.data.last30Days.outputTokens.toLocaleString()} />
+              <Metric label={t("dashboard.cost")} value={`$${usage.data.last30Days.costUsd.toFixed(4)}`} />
             </div>
             <div className="mb-4 grid grid-cols-2 gap-4 border-t border-slate-100 pt-4 md:grid-cols-4">
               <Metric
-                label={`Tokens today of ${usage.data.budget.dailyLimit.toLocaleString()} daily budget`}
+                label={t("dashboard.budget", { limit: usage.data.budget.dailyLimit.toLocaleString() })}
                 value={`${Math.round((100 * usage.data.budget.tokensToday) / usage.data.budget.dailyLimit)}%`}
               />
-              <Metric label={`Answer cache hit rate (${usage.data.cache.hits} reused)`} value={`${Math.round(usage.data.cache.hitRate * 100)}%`} />
-              <Metric label="Tokens saved by the cache (est.)" value={usage.data.cache.tokensSaved.toLocaleString()} />
-              <Metric label="Feedback 👍 / 👎" value={`${usage.data.feedback.up} / ${usage.data.feedback.down}`} />
+              <Metric label={t("dashboard.cacheRate", { hits: usage.data.cache.hits })} value={`${Math.round(usage.data.cache.hitRate * 100)}%`} />
+              <Metric label={t("dashboard.saved")} value={usage.data.cache.tokensSaved.toLocaleString()} />
+              <Metric label={t("dashboard.feedback")} value={`${usage.data.feedback.up} / ${usage.data.feedback.down}`} />
             </div>
             {usage.data.byModel.length > 0 && (
               <p className="mb-3 text-xs text-slate-500">
-                Models used: {usage.data.byModel.map((m) => `${m.model} (${m.calls})`).join(", ")}
+                {t("dashboard.models")} {usage.data.byModel.map((m) => `${m.model} (${m.calls})`).join(", ")}
               </p>
             )}
             {usage.data.mode === "offline" && (
               <p className="text-sm text-slate-500">
-                No AI key is set, so AI features use the built-in offline engine (extractive answers and cloze questions). Set
-                ANTHROPIC_API_KEY (primary) or GEMINI_API_KEY on the server to switch on AI.
+                {t("dashboard.offlineNote")}
               </p>
             )}
             {usage.data.byFeature.length > 0 && (
               <table className="mt-2 w-full text-sm">
                 <thead className="text-left text-slate-500">
                   <tr>
-                    <th className="py-1">Feature</th>
-                    <th>Calls</th>
-                    <th>Tokens (in/out)</th>
-                    <th>Cost</th>
+                    <th className="py-1">{t("traces.feature")}</th>
+                    <th>{t("dashboard.callsCol")}</th>
+                    <th>{t("dashboard.tokensCol")}</th>
+                    <th>{t("dashboard.costCol")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -101,6 +106,25 @@ export function AdminDashboard() {
             )}
           </>
         )}
+      </Card>
+      <Card title={t("dashboard.jobs")} className="mt-6">
+        <p className="mb-3 text-sm text-slate-500">{t("dashboard.jobsNote")}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" disabled={runJob.isPending} onClick={() => runJob.mutate("due-reminders")}>
+            {t("dashboard.runReminders")}
+          </Button>
+          <Button variant="secondary" disabled={runJob.isPending} onClick={() => runJob.mutate("weekly-summaries")}>
+            {t("dashboard.runSummaries")}
+          </Button>
+          {runJob.data && (
+            <span className="text-sm text-slate-600">
+              {"parents" in runJob.data
+                ? t("dashboard.summariesSent", { count: runJob.data.parents })
+                : t("dashboard.remindersSent", { assignments: runJob.data.assignments, count: runJob.data.parentReminders })}
+            </span>
+          )}
+        </div>
+        <ErrorText error={runJob.error} />
       </Card>
     </>
   );

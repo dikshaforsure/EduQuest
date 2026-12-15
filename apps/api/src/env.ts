@@ -37,6 +37,11 @@ const schema = z.object({
   // Tesseract languages for scanned pages, and the most pages OCR'd per document (OCR is slow).
   OCR_LANGS: z.string().default("eng+tam"),
   OCR_MAX_PAGES: z.coerce.number().int().nonnegative().default(40),
+  // Email (Phase 2.5). Locally Mailpit catches everything (smtp://127.0.0.1:1025). Unset = emails are skipped.
+  SMTP_URL: z.string().url().optional(),
+  MAIL_FROM: z.string().default("EduQuest <no-reply@eduquest.local>"),
+  // Public address of the web app, for links in emails.
+  APP_URL: z.string().url().default("http://localhost:5173"),
   NODE_ENV: z.string().default("development"),
 });
 

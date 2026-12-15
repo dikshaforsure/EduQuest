@@ -1,1 +1,6 @@
 @import "tailwindcss";
+
+/* Tamil text (Phase 2.5): system Tamil fonts on Windows, Android and macOS. */
+:lang(ta) {
+  font-family: ui-sans-serif, system-ui, "Nirmala UI", "Noto Sans Tamil", "Tamil Sangam MN", sans-serif;
+}

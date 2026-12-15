@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { fmtDate } from "../../i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, qs } from "../../api";
 import { Badge, Button, Card, Empty, ErrorText, PageHeader } from "../../components/ui";
@@ -24,17 +26,19 @@ interface Quality {
   }[];
 }
 
-const FLAG: Record<Flag, { label: string; tone: "amber" | "rose" | "slate"; advice: string }> = {
-  NEGATIVE_DISCRIMINATION: { label: "Check answer key", tone: "rose", advice: "Stronger students get this wrong more often than weaker ones. The key or wording is probably wrong." },
-  LOW_DISCRIMINATION: { label: "Low discrimination", tone: "amber", advice: "Strong and weak students do about equally well, so it tells you little. Reword it or replace the distractors." },
-  TOO_EASY: { label: "Too easy", tone: "amber", advice: "Almost everyone gets it right." },
-  TOO_HARD: { label: "Too hard", tone: "amber", advice: "Almost no one gets it right, even strong students." },
-  INSUFFICIENT_DATA: { label: "Needs more answers", tone: "slate", advice: "Fewer than 20 students have answered; estimates are not reliable yet." },
+// Labels and advice live in the translation files under quality.flags.
+const FLAG_TONE: Record<Flag, "amber" | "rose" | "slate"> = {
+  NEGATIVE_DISCRIMINATION: "rose",
+  LOW_DISCRIMINATION: "amber",
+  TOO_EASY: "amber",
+  TOO_HARD: "amber",
+  INSUFFICIENT_DATA: "slate",
 };
 const BAND_TONE = { easy: "green", medium: "indigo", hard: "amber" } as const;
 const fmt = (v: number | null, d = 2) => (v === null ? "–" : v.toFixed(d));
 
 export function TeacherQuality() {
+  const { t } = useTranslation();
   const [subjectId, setSubjectId] = useState("");
   const qc = useQueryClient();
   const { data } = useQuery({
@@ -51,52 +55,52 @@ export function TeacherQuality() {
   return (
     <>
       <PageHeader
-        title="Question Quality"
-        subtitle="Item Response Theory (2PL) estimates how hard each question is and how well it separates students who know the topic from those who don't."
+        title={t("nav.quality")}
+        subtitle={t("quality.subtitle")}
         action={<SubjectPicker value={subjectId} onChange={setSubjectId} />}
       />
       {data && (
         <Card className="mb-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-slate-600">
-              {data.responses} first-attempt answers from {data.students} students.{" "}
-              {data.calibratedAt ? `Last calibrated ${new Date(data.calibratedAt).toLocaleString()}.` : "Not calibrated yet."}
+              {t("quality.answers", { responses: data.responses, count: data.students })}{" "}
+              {data.calibratedAt ? t("quality.calibratedAt", { when: fmtDate(data.calibratedAt) }) : t("quality.notCalibrated")}
             </p>
             <Button onClick={() => calibrate.mutate()} disabled={calibrate.isPending || !data.responses}>
-              {calibrate.isPending ? "Calibrating…" : "Recalibrate"}
+              {calibrate.isPending ? t("quality.calibrating") : t("quality.recalibrate")}
             </Button>
           </div>
           <ErrorText error={calibrate.error} />
         </Card>
       )}
       {flagged.length > 0 && (
-        <Card className="mb-6 border-amber-200 bg-amber-50" title={`${flagged.length} question${flagged.length > 1 ? "s" : ""} to review`}>
+        <Card className="mb-6 border-amber-200 bg-amber-50" title={t("quality.toReview", { count: flagged.length })}>
           <ul className="space-y-2 text-sm text-amber-900">
             {flagged.map((q) => (
               <li key={q.id}>
                 <b>{q.prompt}</b>
                 {q.flags.map((f) => (
-                  <span key={f}> · {FLAG[f].advice}</span>
+                  <span key={f}> · {t(`quality.flags.${f}.advice`)}</span>
                 ))}
               </li>
             ))}
           </ul>
         </Card>
       )}
-      <Card title="Questions">
+      <Card title={t("quality.questions")}>
         {!data?.questions.length ? (
-          <Empty>No approved questions in this subject yet.</Empty>
+          <Empty>{t("quality.empty")}</Empty>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-xs text-slate-500">
                 <tr>
-                  <th className="p-2">Question</th>
-                  <th className="p-2" title="Students who answered (first attempt only)">n</th>
-                  <th className="p-2" title="Share of students who answered correctly">% correct</th>
-                  <th className="p-2" title="IRT difficulty b: ability needed for a 50% chance">Difficulty b</th>
-                  <th className="p-2" title="IRT discrimination a: above 1 is good, below 0.5 is weak">Discrimination a</th>
-                  <th className="p-2">Verdict</th>
+                  <th className="p-2">{t("questions.question")}</th>
+                  <th className="p-2" title={t("quality.nHint")}>n</th>
+                  <th className="p-2" title={t("quality.pctHint")}>{t("quality.pct")}</th>
+                  <th className="p-2" title={t("quality.bHint")}>{t("quality.b")}</th>
+                  <th className="p-2" title={t("quality.aHint")}>{t("quality.a")}</th>
+                  <th className="p-2">{t("quality.verdict")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -106,7 +110,7 @@ export function TeacherQuality() {
                       <p>{q.prompt}</p>
                       <p className="text-xs text-slate-500">
                         {q.chapter}
-                        {q.status === "REJECTED" && " · rejected"}
+                        {q.status === "REJECTED" && ` · ${t("editor.status.REJECTED")}`}
                       </p>
                     </td>
                     <td className="p-2 tabular-nums">{q.n}</td>
@@ -114,13 +118,13 @@ export function TeacherQuality() {
                     <td className="p-2 tabular-nums">{fmt(q.b)}</td>
                     <td className="p-2 tabular-nums">{fmt(q.a)}</td>
                     <td className="space-x-1 p-2">
-                      {q.band && <Badge tone={BAND_TONE[q.band]}>{q.band}</Badge>}
+                      {q.band && <Badge tone={BAND_TONE[q.band]}>{t(`difficulty.${q.band}`)}</Badge>}
                       {q.flags.map((f) => (
-                        <Badge key={f} tone={FLAG[f].tone}>
-                          {FLAG[f].label}
+                        <Badge key={f} tone={FLAG_TONE[f]}>
+                          {t(`quality.flags.${f}.label`)}
                         </Badge>
                       ))}
-                      {q.band && !q.flags.length && <Badge tone="green">good</Badge>}
+                      {q.band && !q.flags.length && <Badge tone="green">{t("quality.good")}</Badge>}
                     </td>
                   </tr>
                 ))}

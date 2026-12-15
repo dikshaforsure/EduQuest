@@ -1,5 +1,5 @@
 // Types shared by the API and the web app.
-export const ROLES = ["ADMIN", "TEACHER", "STUDENT"] as const;
+export const ROLES = ["ADMIN", "TEACHER", "STUDENT", "PARENT"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const BOARDS = ["CBSE", "TN"] as const;
@@ -16,6 +16,8 @@ export interface Me {
   schoolId: string;
   schoolName: string;
   classId: string | null;
+  locale: "en" | "ta";
+  emailNotifications: boolean;
 }
 
 /** Which engine produced an AI result. */

@@ -4,6 +4,7 @@ import { prisma } from "../db.js";
 import { hashPassword, me, requireRole } from "../auth.js";
 import { HttpError, badRequest, notFound, parse } from "../http.js";
 import { visibleSubjects } from "../scope.js";
+import { dueReminders, weeklySummaries } from "../services/notify.js";
 
 /** School structure: classes, subjects, people, teacher-subject links. Admin writes; others read their slice. */
 export const adminRouter = Router();
@@ -74,7 +75,7 @@ adminRouter.delete("/subjects/:id", adminOnly, async (req, res) => {
 });
 
 adminRouter.get("/users", adminOnly, async (req, res) => {
-  const role = z.enum(["TEACHER", "STUDENT", "ADMIN"]).optional().parse(req.query.role);
+  const role = z.enum(["TEACHER", "STUDENT", "ADMIN", "PARENT"]).optional().parse(req.query.role);
   const users = await prisma.user.findMany({
     where: { schoolId: me(req).schoolId, ...(role && { role }) },
     select: {
@@ -85,6 +86,7 @@ adminRouter.get("/users", adminOnly, async (req, res) => {
       classId: true,
       class: { select: { name: true } },
       teaching: { select: { id: true, subject: { select: { id: true, name: true, class: { select: { name: true } } } } } },
+      children: { select: { student: { select: { id: true, name: true } } } },
     },
     orderBy: { name: "asc" },
   });
@@ -94,11 +96,12 @@ adminRouter.get("/users", adminOnly, async (req, res) => {
 adminRouter.post("/users", adminOnly, async (req, res) => {
   const body = parse(
     z.object({
-      role: z.enum(["TEACHER", "STUDENT"]),
+      role: z.enum(["TEACHER", "STUDENT", "PARENT"]),
       name: z.string().trim().min(2).max(80),
       email: z.string().trim().toLowerCase().email(),
       password: z.string().min(8).max(128),
       classId: z.string().optional(),
+      childIds: z.array(z.string()).max(10).optional(), // parents: the students they follow
     }),
     req.body,
   );
@@ -106,6 +109,12 @@ adminRouter.post("/users", adminOnly, async (req, res) => {
   if (body.role === "STUDENT") {
     if (!body.classId) throw badRequest("Students need a class");
     if (!(await prisma.class.findFirst({ where: { id: body.classId, schoolId } }))) throw notFound("Class");
+  }
+  const childIds = body.role === "PARENT" ? [...new Set(body.childIds ?? [])] : [];
+  if (body.role === "PARENT") {
+    if (!childIds.length) throw badRequest("Pick at least one child for this parent");
+    const found = await prisma.user.count({ where: { id: { in: childIds }, schoolId, role: "STUDENT" } });
+    if (found !== childIds.length) throw notFound("Student");
   }
   if (await prisma.user.findUnique({ where: { email: body.email } })) {
     throw new HttpError(409, "An account with this email already exists", "CONFLICT");
@@ -118,6 +127,7 @@ adminRouter.post("/users", adminOnly, async (req, res) => {
       email: body.email,
       passwordHash: await hashPassword(body.password),
       classId: body.role === "STUDENT" ? body.classId : null,
+      children: { create: childIds.map((studentId) => ({ studentId })) },
     },
     select: { id: true, name: true, email: true, role: true, classId: true },
   });
@@ -168,4 +178,14 @@ adminRouter.get("/stats", adminOnly, async (req, res) => {
     prisma.question.count({ where: { schoolId, status: "APPROVED" } }),
   ]);
   res.json({ classes, subjects, teachers, students, documents, questions });
+});
+
+/**
+ * Runs a scheduled job now (Phase 2.5). Useful for a demo, and the only way to run them without
+ * Redis. Reminders and summaries are deduplicated, so running one twice sends nothing twice.
+ */
+adminRouter.post("/jobs/:name", adminOnly, async (req, res) => {
+  const name = z.enum(["due-reminders", "weekly-summaries"]).parse(req.params.name);
+  const schoolId = me(req).schoolId; // only this school's parents and students
+  res.json(name === "due-reminders" ? await dueReminders(new Date(), schoolId) : await weeklySummaries(new Date(), schoolId));
 });

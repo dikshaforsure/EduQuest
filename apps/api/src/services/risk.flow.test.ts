@@ -44,7 +44,7 @@ describe("classAttention", () => {
     const sent = predictRisk.mock.calls[0][0];
     expect(sent[1]).toMatchObject({ id: "b", today: 60, active_days: [18], due: [{ due_day: 20, submitted_day: 18, score: 60 }, { due_day: 40, submitted_day: null, score: null }] });
     expect(sent[0].active_days).toEqual([19, 39, 58]);
-    expect(r).toEqual({ engine: "ml", assignments: 2, students: [{ id: "b", name: "Bala", reasons: ["Missed 1 of 2 assignments so far", "No activity for 42 days"] }] });
+    expect(r).toEqual({ engine: "ml", assignments: 2, students: [{ id: "b", name: "Bala", reasons: [{ code: "missedWork", values: { missed: 1, total: 2 } }, { code: "inactiveDays", values: { days: 42 } }] }] });
   });
 
   it("falls back to the rules when the ML service is unavailable", async () => {
@@ -52,6 +52,6 @@ describe("classAttention", () => {
     const r = await classAttention("c1", now);
     expect(r.engine).toBe("rules");
     expect(r.students.map((s) => s.name)).toEqual(["Bala"]);
-    expect(r.students[0].reasons).toEqual(["No activity for 42 days", "Missed 1 of 2 assignments so far"]);
+    expect(r.students[0].reasons).toEqual([{ code: "inactiveDays", values: { days: 42 } }, { code: "missedWork", values: { missed: 1, total: 2 } }]);
   });
 });

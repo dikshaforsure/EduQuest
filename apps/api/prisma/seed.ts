@@ -39,6 +39,7 @@ async function main() {
 
   if (await prisma.user.findUnique({ where: { email: "admin@demo.school" } })) {
     console.log("demo school already exists");
+    await ensureDemoParent();
     return;
   }
   const passwordHash = await argon2.hash(DEMO_PASSWORD);
@@ -58,7 +59,26 @@ async function main() {
   ]) {
     await prisma.user.create({ data: { schoolId: school.id, role: "STUDENT", name, email, passwordHash, classId: cls.id } });
   }
-  console.log(`demo school created. Logins: admin@ / teacher@ / arjun@demo.school, password ${DEMO_PASSWORD}`);
+  await ensureDemoParent();
+  console.log(`demo school created. Logins: admin@ / teacher@ / arjun@ / parent@demo.school, password ${DEMO_PASSWORD}`);
+}
+
+/** Phase 2.5: a parent who follows Arjun. Also added to demo schools seeded before the parent role existed. */
+async function ensureDemoParent() {
+  const arjun = await prisma.user.findUnique({ where: { email: "arjun@demo.school" } });
+  if (!arjun || (await prisma.user.findUnique({ where: { email: "parent@demo.school" } }))) return;
+  await prisma.user.create({
+    data: {
+      schoolId: arjun.schoolId,
+      role: "PARENT",
+      name: "Lakshmi Kumar",
+      email: "parent@demo.school",
+      passwordHash: await argon2.hash(DEMO_PASSWORD),
+      locale: "ta",
+      children: { create: { studentId: arjun.id } },
+    },
+  });
+  console.log("demo parent added: parent@demo.school follows Arjun");
 }
 
 main()

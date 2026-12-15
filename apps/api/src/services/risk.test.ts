@@ -23,10 +23,10 @@ describe("attention facts and wording", () => {
     expect(facts(55, [22], due)).toMatchObject({ dueSoFar: 3, missed: 1, late: 1 }); // day-50 work is still within its grace
   });
 
-  it("words reasons from the facts", () => {
-    expect(explain("missed_rate", f)).toBe("Missed 2 of 3 assignments so far");
-    expect(explain("score_trend", f)).toBe("Quiz scores dropping (latest 40%, earlier average 80%)");
-    expect(explain("days_since_last_activity", f)).toBe("No activity for 2 days");
+  it("turns features into reasons with numbers from the facts", () => {
+    expect(explain("missed_rate", f)).toEqual({ code: "missedWork", values: { missed: 2, total: 3 } });
+    expect(explain("score_trend", f)).toEqual({ code: "scoresDropping", values: { latest: 40, before: 80 } });
+    expect(explain("days_since_last_activity", f)).toEqual({ code: "inactiveDays", values: { days: 2 } });
     expect(explain("days_into_course", f)).toBeNull();
   });
 

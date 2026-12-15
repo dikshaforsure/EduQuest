@@ -40,6 +40,12 @@ services:
     volumes:
       - s3data:/data
       - ./infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+  # Catches every email the app sends (Phase 2.5); read them at http://localhost:8025.
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 volumes:
   pgdata:
   redisdata:

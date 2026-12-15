@@ -1,7 +1,9 @@
+import { useTranslation } from "react-i18next";
 import type { Game } from "../types";
 
 /** Fixed iframe markup; the URL was validated server-side as a Wordwall embed. */
 export function GameFrame({ game }: { game: Game }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-2">
       <div className="aspect-video w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
@@ -16,7 +18,7 @@ export function GameFrame({ game }: { game: Game }) {
         />
       </div>
       <a href={game.embedUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-indigo-600 hover:underline">
-        Open on Wordwall ↗
+        {t("games.openWordwall")}
       </a>
     </div>
   );

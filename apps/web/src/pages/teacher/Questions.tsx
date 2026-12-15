@@ -1,4 +1,5 @@
 import { OutcomeTags } from "../../components/OutcomeTags";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, qs } from "../../api";
@@ -8,6 +9,7 @@ import { SubjectPicker, useSubjects } from "../../components/SubjectPicker";
 import { AssignForm } from "./AssignDialog";
 
 export function TeacherQuestions() {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const [subjectId, setSubjectId] = useState("");
   const subjects = useSubjects();
@@ -51,17 +53,17 @@ export function TeacherQuestions() {
   return (
     <>
       <PageHeader
-        title="Questions & Quizzes"
-        subtitle="Approved questions form your bank. Select some to build a quiz, then assign it to your class."
+        title={t("nav.questions")}
+        subtitle={t("questions.subtitle")}
         action={<SubjectPicker value={subjectId} onChange={setSubjectId} />}
       />
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
           <Card
-            title={`Question bank (${approved.data?.length ?? 0})`}
+            title={t("questions.bank", { count: approved.data?.length ?? 0 })}
             action={
               <Button variant="secondary" onClick={() => setShowManual(!showManual)}>
-                {showManual ? "Close" : "Write a question"}
+                {showManual ? t("common.close") : t("questions.write")}
               </Button>
             }
           >
@@ -73,26 +75,26 @@ export function TeacherQuestions() {
                   addQ.mutate();
                 }}
               >
-                <Input placeholder="Chapter / topic" value={manual.chapter} onChange={(e) => setManual({ ...manual, chapter: e.target.value })} required />
-                <Textarea rows={2} placeholder="Question" value={manual.prompt} onChange={(e) => setManual({ ...manual, prompt: e.target.value })} required />
+                <Input placeholder={t("gameRepo.chapter")} value={manual.chapter} onChange={(e) => setManual({ ...manual, chapter: e.target.value })} required />
+                <Textarea rows={2} placeholder={t("questions.question")} value={manual.prompt} onChange={(e) => setManual({ ...manual, prompt: e.target.value })} required />
                 {manual.options.map((o, i) => (
                   <div key={i} className="flex items-center gap-2">
-                    <input type="radio" name="correct" checked={manual.correctIndex === i} onChange={() => setManual({ ...manual, correctIndex: i })} title="Correct answer" />
+                    <input type="radio" name="correct" checked={manual.correctIndex === i} onChange={() => setManual({ ...manual, correctIndex: i })} title={t("questions.correct")} />
                     <Input
-                      placeholder={`Option ${String.fromCharCode(65 + i)}`}
+                      placeholder={t("questions.option", { letter: String.fromCharCode(65 + i) })}
                       value={o}
                       onChange={(e) => setManual({ ...manual, options: manual.options.map((x, j) => (j === i ? e.target.value : x)) })}
                       required
                     />
                   </div>
                 ))}
-                <Textarea rows={2} placeholder="Explanation (shown after submission)" value={manual.explanation} onChange={(e) => setManual({ ...manual, explanation: e.target.value })} />
+                <Textarea rows={2} placeholder={t("questions.explanationHint")} value={manual.explanation} onChange={(e) => setManual({ ...manual, explanation: e.target.value })} />
                 <ErrorText error={addQ.error} />
-                <Button disabled={addQ.isPending}>Add to bank</Button>
+                <Button disabled={addQ.isPending}>{t("questions.addToBank")}</Button>
               </form>
             )}
             {!byChapter.length ? (
-              <Empty>No approved questions yet. Generate drafts with the AI Copilot, or write one.</Empty>
+              <Empty>{t("questions.empty")}</Empty>
             ) : (
               byChapter.map(([chapter, qs_]) => (
                 <div key={chapter} className="mb-4">
@@ -104,11 +106,11 @@ export function TeacherQuestions() {
                         <div className="flex-1 text-sm">
                           <div className="font-medium">{q.prompt}</div>
                           <OutcomeTags tags={q.outcomes} />
-                          <div className="text-slate-500">Answer: {q.options[q.correctIndex]}</div>
+                          <div className="text-slate-500">{t("questions.answer", { answer: q.options[q.correctIndex] })}</div>
                         </div>
                         {q.irtB !== null && q.irtN >= 20 && (
                           <Badge tone={q.irtB < -0.5 ? "green" : q.irtB > 0.5 ? "amber" : "indigo"}>
-                            {q.irtB < -0.5 ? "easy" : q.irtB > 0.5 ? "hard" : "medium"}
+                            {q.irtB < -0.5 ? t("difficulty.easy") : q.irtB > 0.5 ? t("difficulty.hard") : t("difficulty.medium")}
                           </Badge>
                         )}
                         {q.origin === "AI" && <Badge tone="indigo">AI</Badge>}
@@ -117,10 +119,10 @@ export function TeacherQuestions() {
                           className="text-xs text-slate-400 hover:text-rose-600"
                           onClick={(e) => {
                             e.preventDefault();
-                            if (confirm("Delete this question?")) delQ.mutate(q.id);
+                            if (confirm(t("questions.confirmDelete"))) delQ.mutate(q.id);
                           }}
                         >
-                          Delete
+                          {t("common.delete")}
                         </button>
                       </label>
                     ))}
@@ -131,7 +133,7 @@ export function TeacherQuestions() {
           </Card>
         </div>
         <div className="space-y-6">
-          <Card title="Build a quiz">
+          <Card title={t("questions.build")}>
             <form
               className="space-y-3"
               onSubmit={(e) => {
@@ -139,17 +141,17 @@ export function TeacherQuestions() {
                 createQuiz.mutate();
               }}
             >
-              <Field label="Quiz title">
-                <Input value={quizTitle} onChange={(e) => setQuizTitle(e.target.value)} placeholder="Acids & bases check" required />
+              <Field label={t("questions.quizTitle")}>
+                <Input value={quizTitle} onChange={(e) => setQuizTitle(e.target.value)} placeholder={t("questions.quizPlaceholder")} required />
               </Field>
-              <p className="text-sm text-slate-500">{picked.length} question(s) selected</p>
+              <p className="text-sm text-slate-500">{t("questions.selected", { count: picked.length })}</p>
               <ErrorText error={createQuiz.error} />
-              <Button disabled={!picked.length || createQuiz.isPending}>Create quiz</Button>
+              <Button disabled={!picked.length || createQuiz.isPending}>{t("questions.create")}</Button>
             </form>
           </Card>
-          <Card title="Quizzes">
+          <Card title={t("questions.quizzes")}>
             {!quizzes.data?.length ? (
-              <Empty>No quizzes yet.</Empty>
+              <Empty>{t("questions.noQuizzes")}</Empty>
             ) : (
               <div className="space-y-3">
                 {quizzes.data.map((z) => (
@@ -157,10 +159,10 @@ export function TeacherQuestions() {
                     <div className="flex items-center gap-2">
                       <div className="flex-1">
                         <div className="font-medium">{z.title}</div>
-                        <div className="text-xs text-slate-500">{z._count.questions} questions</div>
+                        <div className="text-xs text-slate-500">{t("questions.count", { count: z._count.questions })}</div>
                       </div>
                       <Button variant="secondary" onClick={() => setAssigning(assigning === z.id ? null : z.id)}>
-                        Assign
+                        {t("assign.assign")}
                       </Button>
                     </div>
                     {assigning === z.id && (

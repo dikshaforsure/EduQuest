@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { api } from "../api";
 
 /** 👍/👎 on an AI result; stored on its trace so admins can find bad answers. */
 export function Feedback({ traceId }: { traceId?: string }) {
   const [rating, setRating] = useState<1 | -1 | null>(null);
   const [failed, setFailed] = useState(false);
+  const { t } = useTranslation();
   if (!traceId) return null;
   const send = async (r: 1 | -1) => {
     setRating(r);
@@ -27,9 +29,9 @@ export function Feedback({ traceId }: { traceId?: string }) {
   );
   return (
     <span className="inline-flex items-center gap-1 text-xs text-slate-400">
-      {rating ? "Thanks!" : failed ? "Couldn't save" : "Helpful?"}
-      {btn(1, "Helpful", "👍")}
-      {btn(-1, "Not helpful", "👎")}
+      {rating ? t("feedback.thanks") : failed ? t("feedback.failed") : t("feedback.ask")}
+      {btn(1, t("feedback.helpful"), "👍")}
+      {btn(-1, t("feedback.notHelpful"), "👎")}
     </span>
   );
 }

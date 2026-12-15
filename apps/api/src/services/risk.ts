@@ -15,10 +15,16 @@ import { predictRisk, type RiskInput } from "./ml.js";
 const DAY = 86_400_000;
 const GRACE_DAYS = 7; // same grace as the model's training data
 
+/** A reason as a code plus numbers; the web app words it in the teacher's language (Phase 2.5). */
+export interface Reason {
+  code: "noActivityYet" | "inactiveDays" | "lessActive" | "activeDays" | "missedWork" | "lateWork" | "latestScore" | "scoresDropping" | "dueSoon" | "activityDropped";
+  values?: Record<string, number>;
+}
+
 export interface Attention {
   id: string;
   name: string;
-  reasons: string[];
+  reasons: Reason[];
 }
 
 export async function classAttention(classId: string, now = new Date()): Promise<{ engine: "ml" | "rules"; students: Attention[]; assignments: number }> {
@@ -60,8 +66,9 @@ export async function classAttention(classId: string, now = new Date()): Promise
     const f = inputs[i].facts;
     const m = byId.get(s.id);
     if (m ? m.flagged : ruleFlag(f)) {
-      const reasons = m ? m.reasons.map((r) => explain(r.feature, f)).filter((x): x is string => !!x) : ruleReasons(f);
-      flagged.push({ id: s.id, name: s.name, reasons: reasons.length ? [...new Set(reasons)] : ["Activity has dropped recently"] });
+      const reasons = m ? m.reasons.map((r) => explain(r.feature, f)).filter((x): x is Reason => !!x) : ruleReasons(f);
+      const unique = [...new Map(reasons.map((r) => [r.code, r])).values()];
+      flagged.push({ id: s.id, name: s.name, reasons: unique.length ? unique : [{ code: "activityDropped" }] });
     }
   }
   return { engine: ml ? "ml" : "rules", students: flagged, assignments: assignments.length };
@@ -97,35 +104,34 @@ export function facts(today: number, activeDays: number[], due: RiskInput["due"]
 export const ruleFlag = (f: Facts) => (f.gap === null || f.gap >= 14) || (f.dueSoFar > 0 && f.missed / f.dueSoFar >= 0.5);
 
 function ruleReasons(f: Facts) {
-  return [f.gap === null || f.gap >= 14 ? explain("days_since_last_activity", f) : null, f.dueSoFar && f.missed / f.dueSoFar >= 0.5 ? explain("missed_rate", f) : null].filter((x): x is string => !!x);
+  return [f.gap === null || f.gap >= 14 ? explain("days_since_last_activity", f) : null, f.dueSoFar && f.missed / f.dueSoFar >= 0.5 ? explain("missed_rate", f) : null].filter((x): x is Reason => !!x);
 }
 
-/** Model feature -> a sentence a teacher can act on. Context-only features return null. */
-export function explain(feature: string, f: Facts): string | null {
-  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+/** Model feature -> a reason a teacher can act on. Context-only features return null. */
+export function explain(feature: string, f: Facts): Reason | null {
   switch (feature) {
     case "days_since_last_activity":
-      return f.gap === null ? "No activity in EduQuest yet" : `No activity for ${plural(f.gap, "day")}`;
+      return f.gap === null ? { code: "noActivityYet" } : { code: "inactiveDays", values: { days: f.gap } };
     case "active_days_14":
     case "active_days_prev_14":
     case "activity_change":
-      return f.active14 < f.activePrev14 ? `Less active lately (${f.active14} of the last 14 days, ${f.activePrev14} the two weeks before)` : `Active on ${f.active14} of the last 14 days`;
+      return f.active14 < f.activePrev14 ? { code: "lessActive", values: { recent: f.active14, before: f.activePrev14 } } : { code: "activeDays", values: { days: f.active14 } };
     case "missed_rate":
     case "due_so_far":
-      return f.missed ? `Missed ${f.missed} of ${plural(f.dueSoFar, "assignment")} so far` : null;
+      return f.missed ? { code: "missedWork", values: { missed: f.missed, total: f.dueSoFar } } : null;
     case "late_rate":
-      return f.late ? `Handed in ${plural(f.late, "assignment")} late` : null;
+      return f.late ? { code: "lateWork", values: { count: f.late } } : null;
     case "last_score":
     case "mean_score":
-      return f.scores.length ? `Latest quiz score ${Math.round(f.scores[f.scores.length - 1])}%` : null;
+      return f.scores.length ? { code: "latestScore", values: { pct: Math.round(f.scores[f.scores.length - 1]) } } : null;
     case "score_trend": {
       if (f.scores.length < 2) return null;
       const last = f.scores[f.scores.length - 1];
       const avg = f.scores.slice(0, -1).reduce((a, b) => a + b, 0) / (f.scores.length - 1);
-      return last < avg ? `Quiz scores dropping (latest ${Math.round(last)}%, earlier average ${Math.round(avg)}%)` : null;
+      return last < avg ? { code: "scoresDropping", values: { latest: Math.round(last), before: Math.round(avg) } } : null;
     }
     case "due_next_14":
-      return f.dueNext14 ? `${plural(f.dueNext14, "assignment")} due in the next two weeks` : null;
+      return f.dueNext14 ? { code: "dueSoon", values: { count: f.dueNext14 } } : null;
     default:
       return null;
   }

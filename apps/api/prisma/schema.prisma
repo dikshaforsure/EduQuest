@@ -13,6 +13,7 @@ enum Role {
   ADMIN
   TEACHER
   STUDENT
+  PARENT
 }
 
 enum Board {
@@ -68,9 +69,14 @@ model User {
   passwordHash String
   classId      String? // students only
   class        Class?   @relation(fields: [classId], references: [id], onDelete: SetNull)
+  locale       String   @default("en") // "en" | "ta": UI language, also used for emails
+  emailNotifications Boolean @default(true)
   createdAt    DateTime @default(now())
 
-  teaching TeacherAssignment[]
+  teaching      TeacherAssignment[]
+  children      ParentLink[]   @relation("ParentOf")
+  parents       ParentLink[]   @relation("ChildOf")
+  notifications Notification[]
 
   @@index([schoolId, role])
 }
@@ -344,4 +350,40 @@ model ContentOutcome {
 
   @@id([contentType, contentId, outcomeId])
   @@index([contentType, board, rank])
+}
+
+/// A parent (or guardian) can follow one or more children; a child can have more than one parent.
+model ParentLink {
+  parentId  String
+  parent    User     @relation("ParentOf", fields: [parentId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User     @relation("ChildOf", fields: [studentId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([parentId, studentId])
+  @@index([studentId])
+}
+
+enum NotificationKind {
+  ASSIGNMENT_NEW
+  ASSIGNMENT_DUE
+  WEEKLY_SUMMARY
+}
+
+/// In-app notifications (Phase 2.5). Text is stored as a key and values, so it shows in the reader's language.
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      NotificationKind
+  values    Json             @default("{}")
+  link      String?
+  // Stops the same reminder being sent twice, e.g. "due:<assignmentId>".
+  dedupeKey String
+  readAt    DateTime?
+  emailedAt DateTime?
+  createdAt DateTime         @default(now())
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt])
 }

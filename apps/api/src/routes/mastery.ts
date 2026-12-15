@@ -27,7 +27,6 @@ masteryRouter.get("/me", requireRole("STUDENT"), async (req, res) => {
       subjectName: subject?.name,
       chapter: weakest.chapter,
       pKnown: weakest.pKnown,
-      reason: `Your mastery of "${weakest.chapter}" is ${Math.round(weakest.pKnown * 100)}%, your lowest. Practising it now gives the biggest gain.`,
       game,
     };
   }

@@ -22,6 +22,7 @@ import { StudentHome } from "./pages/student/Home";
 import { StudentQuiz } from "./pages/student/Quiz";
 import { StudentResult } from "./pages/student/Result";
 import { StudentProgress } from "./pages/student/Progress";
+import { ParentHome } from "./pages/parent/Home";
 
 function Guard({ roles, children }: { roles: Role[]; children: React.ReactNode }) {
   const { data: me, isLoading } = useMe();
@@ -40,6 +41,7 @@ function Home() {
 const A = (el: React.ReactNode) => <Guard roles={["ADMIN"]}>{el}</Guard>;
 const T = (el: React.ReactNode) => <Guard roles={["TEACHER"]}>{el}</Guard>;
 const S = (el: React.ReactNode) => <Guard roles={["STUDENT"]}>{el}</Guard>;
+const P = (el: React.ReactNode) => <Guard roles={["PARENT"]}>{el}</Guard>;
 
 export function App() {
   return (
@@ -67,6 +69,8 @@ export function App() {
       <Route path="/student/results/:attemptId" element={S(<StudentResult />)} />
       <Route path="/student/progress" element={S(<StudentProgress />)} />
       <Route path="/student/coach" element={S(<StudentCoach />)} />
+
+      <Route path="/parent" element={P(<ParentHome />)} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

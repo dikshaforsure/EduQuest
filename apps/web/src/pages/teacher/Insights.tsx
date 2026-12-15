@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Trans, useTranslation } from "react-i18next";
 import { api, qs } from "../../api";
 import { Card, Empty, PageHeader } from "../../components/ui";
 import { SubjectPicker } from "../../components/SubjectPicker";
@@ -7,8 +8,17 @@ import { SubjectPicker } from "../../components/SubjectPicker";
 interface Attention {
   engine: "ml" | "rules";
   assignments: number;
-  students: { id: string; name: string; reasons: string[] }[];
+  students: { id: string; name: string; reasons: Reason[] }[];
 }
+
+/** Risk reasons arrive as a code plus numbers (see apps/api/src/services/risk.ts) and are worded here. */
+type ReasonCode = "noActivityYet" | "inactiveDays" | "lessActive" | "activeDays" | "missedWork" | "lateWork" | "latestScore" | "scoresDropping" | "dueSoon" | "activityDropped";
+interface Reason {
+  code: ReasonCode;
+  values?: Record<string, number>;
+}
+// Which number decides singular or plural for each reason.
+const COUNT_OF: Partial<Record<ReasonCode, string>> = { inactiveDays: "days", missedWork: "total", lateWork: "count", dueSoon: "count" };
 
 interface Heatmap {
   subject: { name: string; className: string };
@@ -26,6 +36,11 @@ const cell = (v: number | undefined) => {
 };
 
 export function TeacherInsights() {
+  const { t } = useTranslation();
+  const word = (r: Reason) => {
+    const key = COUNT_OF[r.code];
+    return t(`risk.${r.code}`, { ...r.values, ...(key && { count: r.values?.[key] }) });
+  };
   const [subjectId, setSubjectId] = useState("");
   const { data } = useQuery({
     queryKey: ["heatmap", subjectId],
@@ -42,47 +57,45 @@ export function TeacherInsights() {
   return (
     <>
       <PageHeader
-        title="Class Insights"
-        subtitle="Mastery per student and chapter, estimated with Bayesian Knowledge Tracing from quiz answers."
+        title={t("nav.insights")}
+        subtitle={t("insights.subtitle")}
         action={<SubjectPicker value={subjectId} onChange={setSubjectId} />}
       />
       {weakest && (
         <Card className="mb-6 border-amber-200 bg-amber-50">
           <p className="text-sm text-amber-900">
-            Class gap: <b>{weakest[0]}</b> has the lowest average mastery ({Math.round(weakest[1] * 100)}%). Consider re-teaching it or
-            assigning a game on this chapter.
+            <Trans i18nKey="insights.gap" values={{ chapter: weakest[0], pct: Math.round(weakest[1] * 100) }} components={{ b: <b /> }} />
           </p>
         </Card>
       )}
       {attention && attention.assignments > 0 && (
-        <Card title="Might need a check-in" className="mb-6">
+        <Card title={t("insights.checkIn")} className="mb-6">
           {attention.students.length === 0 ? (
-            <p className="text-sm text-slate-600">Nobody stands out right now. Everyone is keeping up with assigned work.</p>
+            <p className="text-sm text-slate-600">{t("insights.nobody")}</p>
           ) : (
             <ul className="divide-y divide-slate-100">
               {attention.students.map((s) => (
                 <li key={s.id} className="py-2">
                   <p className="text-sm font-medium">{s.name}</p>
-                  <p className="text-xs text-slate-600">{s.reasons.join(" · ")}</p>
+                  <p className="text-xs text-slate-600">{s.reasons.map(word).join(" · ")}</p>
                 </li>
               ))}
             </ul>
           )}
           <p className="mt-3 text-xs text-slate-500">
-            {attention.engine === "ml" ? "Suggested by a model trained on past course data" : "Based on recent activity and missed work"}. This is a
-            prompt to talk to the student, not a judgement, and students never see it.
+            {attention.engine === "ml" ? t("insights.byModel") : t("insights.byRules")} {t("insights.notJudgement")}
           </p>
         </Card>
       )}
-      <Card title={data ? `${data.subject.name} · Class ${data.subject.className}` : "Heatmap"}>
+      <Card title={data ? `${data.subject.name} · ${t("common.classN", { n: data.subject.className })}` : t("insights.heatmap")}>
         {!data?.chapters.length ? (
-          <Empty>No quiz answers yet. Mastery appears after students complete assigned quizzes.</Empty>
+          <Empty>{t("insights.empty")}</Empty>
         ) : (
           <div className="overflow-x-auto">
             <table className="text-sm">
               <thead>
                 <tr>
-                  <th className="sticky left-0 bg-white p-2 text-left">Student</th>
+                  <th className="sticky left-0 bg-white p-2 text-left">{t("insights.student")}</th>
                   {data.chapters.map((c) => (
                     <th key={c} className="max-w-32 p-2 text-left text-xs font-medium text-slate-600">
                       {c}
@@ -104,7 +117,7 @@ export function TeacherInsights() {
                   </tr>
                 ))}
                 <tr className="border-t-2 border-slate-200">
-                  <td className="sticky left-0 bg-white p-2 font-semibold">Class average</td>
+                  <td className="sticky left-0 bg-white p-2 font-semibold">{t("insights.classAverage")}</td>
                   {data.chapters.map((c) => (
                     <td key={c} className="p-1">
                       <div className={`rounded px-2 py-1.5 text-center text-xs font-semibold ${cell(data.classAverage[c])}`}>
@@ -115,7 +128,7 @@ export function TeacherInsights() {
                 </tr>
               </tbody>
             </table>
-            <p className="mt-3 text-xs text-slate-500">Green ≥ 95% is treated as mastered. Mastery is an estimate, not a grade.</p>
+            <p className="mt-3 text-xs text-slate-500">{t("insights.legend")}</p>
           </div>
         )}
       </Card>

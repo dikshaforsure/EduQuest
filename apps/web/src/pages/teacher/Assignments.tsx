@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { fmtDate } from "../../i18n";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api";
@@ -21,6 +23,7 @@ interface StudentRow {
 }
 
 export function TeacherAssignments() {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ["assignments"], queryFn: () => api.get<Row[]>("/assignments") });
   const [open, setOpen] = useState<string | null>(null);
@@ -34,40 +37,40 @@ export function TeacherAssignments() {
   return (
     <>
       <PageHeader
-        title="Assignments"
-        subtitle="Games and quizzes you have assigned, and who has completed them."
+        title={t("nav.assignments")}
+        subtitle={t("assignments.subtitle")}
         action={
           <div className="flex gap-2">
-            <Link to="/teacher/games"><Button variant="secondary">Assign a game</Button></Link>
-            <Link to="/teacher/questions"><Button>Assign a quiz</Button></Link>
+            <Link to="/teacher/games"><Button variant="secondary">{t("assignments.assignGame")}</Button></Link>
+            <Link to="/teacher/questions"><Button>{t("assignments.assignQuiz")}</Button></Link>
           </div>
         }
       />
       {list.isLoading ? (
         <Loading />
       ) : !list.data?.length ? (
-        <Empty>Nothing assigned yet. Pick a game from the Game Repository, or build a quiz.</Empty>
+        <Empty>{t("assignments.empty")}</Empty>
       ) : (
         <div className="space-y-3">
           {list.data.map((a) => (
             <Card key={a.id}>
               <div className="flex flex-wrap items-center gap-3">
-                <Badge tone={a.type === "GAME" ? "indigo" : "green"}>{a.type === "GAME" ? "Game" : "Quiz"}</Badge>
+                <Badge tone={a.type === "GAME" ? "indigo" : "green"}>{a.type === "GAME" ? t("student.game") : t("student.quiz")}</Badge>
                 <div className="flex-1">
                   <div className="font-medium">{a.title}</div>
                   <div className="text-xs text-slate-500">
-                    Class {a.className}
-                    {a.dueAt && ` · due ${new Date(a.dueAt).toLocaleDateString()}`}
+                    {t("common.classN", { n: a.className })}
+                    {a.dueAt && ` · ${t("assignments.due", { date: fmtDate(a.dueAt, false) })}`}
                   </div>
                 </div>
                 <div className="text-sm text-slate-600">
-                  {a.completed}/{a.students} completed
+                  {t("assignments.completed", { done: a.completed, total: a.students })}
                 </div>
                 <Button variant="secondary" onClick={() => setOpen(open === a.id ? null : a.id)}>
-                  {open === a.id ? "Hide" : "Students"}
+                  {open === a.id ? t("assignments.hide") : t("assignments.students")}
                 </Button>
-                <Button variant="ghost" onClick={() => confirm("Remove this assignment?") && del.mutate(a.id)}>
-                  Remove
+                <Button variant="ghost" onClick={() => confirm(t("assignments.confirmRemove")) && del.mutate(a.id)}>
+                  {t("common.remove")}
                 </Button>
               </div>
               {open === a.id && (
@@ -76,8 +79,8 @@ export function TeacherAssignments() {
                     {detail.data?.map((s) => (
                       <tr key={s.id} className="border-t border-slate-100">
                         <td className="py-1.5">{s.name}</td>
-                        <td>{s.completedAt ? <Badge tone="green">Done {new Date(s.completedAt).toLocaleDateString()}</Badge> : <Badge tone="amber">Pending</Badge>}</td>
-                        <td className="text-right">{s.score && `Score ${s.score}`}</td>
+                        <td>{s.completedAt ? <Badge tone="green">{t("assignments.done", { date: fmtDate(s.completedAt, false) })}</Badge> : <Badge tone="amber">{t("assignments.pending")}</Badge>}</td>
+                        <td className="text-right">{s.score && t("assignments.score", { score: s.score })}</td>
                       </tr>
                     ))}
                   </tbody>

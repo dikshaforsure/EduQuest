@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api";
 import type { ClassRow } from "../../types";
@@ -18,6 +19,7 @@ export function AssignForm({
   onDone: () => void;
   classIds?: string[];
 }) {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const classes = useQuery({ queryKey: ["classes"], queryFn: () => api.get<ClassRow[]>("/classes") });
   const options = classes.data?.filter((c) => !classIds || classIds.includes(c.id)) ?? [];
@@ -46,7 +48,7 @@ export function AssignForm({
         m.mutate();
       }}
     >
-      <Field label="Class">
+      <Field label={t("people.class")}>
         <Select value={classId} onChange={(e) => setClassId(e.target.value)}>
           {options.map((c) => (
             <option key={c.id} value={c.id}>
@@ -55,20 +57,20 @@ export function AssignForm({
           ))}
         </Select>
       </Field>
-      <Field label="Title">
+      <Field label={t("common.title")}>
         <Input value={title} onChange={(e) => setTitle(e.target.value)} />
       </Field>
-      <Field label="Due date (optional)">
+      <Field label={t("assign.due")}>
         <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
       </Field>
       <div className="flex items-end gap-2">
-        <Button disabled={m.isPending || !options.length}>Assign</Button>
+        <Button disabled={m.isPending || !options.length}>{t("assign.assign")}</Button>
         <Button type="button" variant="ghost" onClick={onDone}>
-          Cancel
+          {t("common.cancel")}
         </Button>
       </div>
       <div className="md:col-span-4">
-        {!options.length && classes.isSuccess && <p className="text-sm text-amber-700">You are not assigned to any class yet.</p>}
+        {!options.length && classes.isSuccess && <p className="text-sm text-amber-700">{t("assign.noClass")}</p>}
         <ErrorText error={m.error} />
       </div>
     </form>

@@ -4,6 +4,8 @@ import { prisma } from "../db.js";
 import { me, requireRole } from "../auth.js";
 import { badRequest, forbidden, notFound, parse } from "../http.js";
 import { assertTeachesClass } from "../scope.js";
+import "../services/notify.js"; // registers the in-process notification jobs
+import { enqueue } from "../services/queue.js";
 
 export const assignmentsRouter = Router();
 
@@ -47,6 +49,7 @@ assignmentsRouter.post("/", requireRole("TEACHER"), async (req, res) => {
       createdById: u.id,
     },
   });
+  await enqueue("assignment-created", { assignmentId: a.id });
   res.status(201).json(a);
 });
 

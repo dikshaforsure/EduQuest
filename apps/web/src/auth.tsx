@@ -19,4 +19,4 @@ export function useMe() {
 }
 
 export const homeFor = (role: Me["role"]) =>
-  role === "ADMIN" ? "/admin" : role === "TEACHER" ? "/teacher/assignments" : "/student";
+  role === "ADMIN" ? "/admin" : role === "TEACHER" ? "/teacher/assignments" : role === "PARENT" ? "/parent" : "/student";

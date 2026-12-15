@@ -62,5 +62,14 @@ authRouter.get("/me", requireAuth, async (req, res) => {
     schoolId: user.schoolId,
     schoolName: user.school.name,
     classId: user.classId,
+    locale: user.locale,
+    emailNotifications: user.emailNotifications,
   });
+});
+
+/** Language (used for the UI and for emails) and, for parents, whether to get emails. */
+authRouter.patch("/me", requireAuth, async (req, res) => {
+  const body = parse(z.object({ locale: z.enum(["en", "ta"]).optional(), emailNotifications: z.boolean().optional() }), req.body);
+  await prisma.user.update({ where: { id: me(req).id }, data: body });
+  res.json({ ok: true });
 });

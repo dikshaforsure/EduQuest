@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ");
@@ -84,7 +85,10 @@ export const Empty = ({ children }: { children: ReactNode }) => (
   <p className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">{children}</p>
 );
 
-export const Loading = () => <p className="text-sm text-slate-500">Loading…</p>;
+export function Loading() {
+  const { t } = useTranslation();
+  return <p className="text-sm text-slate-500">{t("common.loading")}</p>;
+}
 
 export function MasteryBar({ value }: { value: number }) {
   const pct = Math.round(value * 100);

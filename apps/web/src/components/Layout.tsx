@@ -1,35 +1,45 @@
 import type { ReactNode } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import type { Me } from "../types";
+import { LanguageSwitch } from "./LanguageSwitch";
+import { NotificationBell } from "./Notifications";
 
-const NAV: Record<Me["role"], [string, string][]> = {
+type NavKey =
+  | "dashboard" | "school" | "people" | "traces"
+  | "assignments" | "games" | "documents" | "copilot" | "questions" | "insights" | "quality" | "ask"
+  | "myAssignments" | "myProgress" | "coach" | "children";
+
+const NAV: Record<Me["role"], [string, NavKey][]> = {
   ADMIN: [
-    ["/admin", "Dashboard"],
-    ["/admin/school", "Classes & Subjects"],
-    ["/admin/people", "Teachers & Students"],
-    ["/admin/traces", "AI Traces"],
+    ["/admin", "dashboard"],
+    ["/admin/school", "school"],
+    ["/admin/people", "people"],
+    ["/admin/traces", "traces"],
   ],
   TEACHER: [
-    ["/teacher/assignments", "Assignments"],
-    ["/teacher/games", "Game Repository"],
-    ["/teacher/documents", "Documents"],
-    ["/teacher/copilot", "AI Copilot"],
-    ["/teacher/questions", "Questions & Quizzes"],
-    ["/teacher/insights", "Class Insights"],
-    ["/teacher/quality", "Question Quality"],
-    ["/ask", "Ask the Syllabus"],
+    ["/teacher/assignments", "assignments"],
+    ["/teacher/games", "games"],
+    ["/teacher/documents", "documents"],
+    ["/teacher/copilot", "copilot"],
+    ["/teacher/questions", "questions"],
+    ["/teacher/insights", "insights"],
+    ["/teacher/quality", "quality"],
+    ["/ask", "ask"],
   ],
   STUDENT: [
-    ["/student", "My Assignments"],
-    ["/student/progress", "My Progress"],
-    ["/student/coach", "Study Coach"],
-    ["/ask", "Ask the Syllabus"],
+    ["/student", "myAssignments"],
+    ["/student/progress", "myProgress"],
+    ["/student/coach", "coach"],
+    ["/ask", "ask"],
   ],
+  PARENT: [["/parent", "children"]],
 };
 
 export function Layout({ me, children }: { me: Me; children: ReactNode }) {
+  const { t } = useTranslation();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const logout = async () => {
@@ -40,12 +50,15 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
   return (
     <div className="flex min-h-screen">
       <aside className="flex w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
-        <div className="border-b border-slate-200 px-5 py-4">
-          <div className="text-lg font-bold text-indigo-700">EduQuest</div>
-          <div className="truncate text-xs text-slate-500">{me.schoolName}</div>
+        <div className="flex items-start justify-between gap-2 border-b border-slate-200 px-5 py-4">
+          <div className="min-w-0">
+            <div className="text-lg font-bold text-indigo-700">EduQuest</div>
+            <div className="truncate text-xs text-slate-500">{me.schoolName}</div>
+          </div>
+          <NotificationBell />
         </div>
         <nav className="flex-1 space-y-1 p-3">
-          {NAV[me.role].map(([to, label]) => (
+          {NAV[me.role].map(([to, key]) => (
             <NavLink
               key={to}
               to={to}
@@ -54,15 +67,29 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
                 `block rounded-lg px-3 py-2 text-sm ${isActive ? "bg-indigo-50 font-medium text-indigo-700" : "text-slate-600 hover:bg-slate-50"}`
               }
             >
-              {label}
+              {t(`nav.${key}`)}
             </NavLink>
           ))}
         </nav>
-        <div className="border-t border-slate-200 p-4 text-sm">
-          <div className="font-medium text-slate-800">{me.name}</div>
-          <div className="mb-2 text-xs capitalize text-slate-500">{me.role.toLowerCase()}</div>
+        <div className="space-y-2 border-t border-slate-200 p-4 text-sm">
+          <LanguageSwitch signedIn />
+          <label className="flex items-center gap-2 text-xs text-slate-600">
+            <input
+              type="checkbox"
+              checked={me.emailNotifications}
+              onChange={async (e) => {
+                await api.patch("/auth/me", { emailNotifications: e.target.checked }).catch(() => undefined);
+                void qc.invalidateQueries({ queryKey: ["me"] });
+              }}
+            />
+            {t("common.emailMe")}
+          </label>
+          <div>
+            <div className="font-medium text-slate-800">{me.name}</div>
+            <div className="text-xs text-slate-500">{t(`roles.${me.role}`)}</div>
+          </div>
           <button onClick={logout} className="text-xs text-slate-500 hover:text-rose-600">
-            Sign out
+            {t("common.signOut")}
           </button>
         </div>
       </aside>

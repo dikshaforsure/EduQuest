@@ -1,13 +1,17 @@
 import { UnrecoverableError, Worker } from "bullmq";
 import { env } from "./env.js";
 import { logger } from "./logger.js";
-import { QUEUE, redis, type JobMap } from "./services/queue.js";
+import { QUEUE, redis, scheduleJobs, type JobMap } from "./services/queue.js";
 import { ingestDocument, markFailed } from "./services/ingest.js";
+import { assignmentCreated, dueReminders, weeklySummaries } from "./services/notify.js";
 import { ensureBucket } from "./services/storage.js";
 
 /** Runs background jobs from Redis (Phase 2.4): `npm run worker -w apps/api`. Needs REDIS_URL. */
 const handlers: { [K in keyof JobMap]: (data: JobMap[K]) => Promise<void> } = {
   "ingest-document": ({ documentId }) => ingestDocument(documentId),
+  "assignment-created": ({ assignmentId }) => assignmentCreated(assignmentId),
+  "due-reminders": async () => logger.info(await dueReminders(), "due reminders"),
+  "weekly-summaries": async () => logger.info(await weeklySummaries(), "weekly summaries"),
 };
 
 if (!env.REDIS_URL) {
@@ -16,6 +20,7 @@ if (!env.REDIS_URL) {
 }
 
 await ensureBucket();
+await scheduleJobs();
 const worker = new Worker(
   QUEUE,
   async (job) => {
