@@ -1,0 +1,13 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: eduquest
+      POSTGRES_PASSWORD: eduquest
+      POSTGRES_DB: eduquest
+    ports:
+      - "55492:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:

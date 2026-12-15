@@ -1,0 +1,32 @@
+// Types shared by the API and the web app.
+export const ROLES = ["ADMIN", "TEACHER", "STUDENT"] as const;
+export type Role = (typeof ROLES)[number];
+
+export const BOARDS = ["CBSE", "TN"] as const;
+export type Board = (typeof BOARDS)[number];
+
+export const DOC_TYPES = ["SYLLABUS", "NOTES", "QUESTION_PAPER", "OTHER"] as const;
+export type DocType = (typeof DOC_TYPES)[number];
+
+export interface Me {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  schoolId: string;
+  schoolName: string;
+  classId: string | null;
+}
+
+export interface Citation {
+  chunkId: string;
+  documentTitle: string;
+  page: number;
+}
+
+export interface AskResponse {
+  answer: string;
+  grounded: boolean;
+  citations: Citation[];
+  mode: "claude" | "offline";
+}

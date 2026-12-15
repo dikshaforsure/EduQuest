@@ -1,0 +1,54 @@
+import express from "express";
+import helmet from "helmet";
+import cookieParser from "cookie-parser";
+import { pinoHttp } from "pino-http";
+import { randomUUID } from "node:crypto";
+import { logger } from "./logger.js";
+import { errorHandler } from "./http.js";
+import { requireAuth } from "./auth.js";
+import { authRouter } from "./routes/auth.js";
+import { adminRouter } from "./routes/admin.js";
+import { gamesRouter } from "./routes/games.js";
+import { assignmentsRouter } from "./routes/assignments.js";
+import { questionsRouter } from "./routes/questions.js";
+import { quizzesRouter } from "./routes/quizzes.js";
+import { documentsRouter } from "./routes/documents.js";
+import { aiRouter } from "./routes/ai.js";
+import { masteryRouter } from "./routes/mastery.js";
+
+export function createApp() {
+  const app = express();
+  app.set("trust proxy", 1);
+  app.use(helmet());
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId: (req, res) => {
+        const id = (req.headers["x-request-id"] as string) || randomUUID();
+        res.setHeader("x-request-id", id);
+        return id;
+      },
+      autoLogging: { ignore: (req) => req.url === "/api/health" },
+    }),
+  );
+  app.use(express.json({ limit: "200kb" }));
+  app.use(cookieParser());
+
+  app.get("/api/health", (_req, res) => res.json({ ok: true }));
+  app.use("/api/auth", authRouter);
+
+  // Everything below needs a signed-in user.
+  app.use("/api", requireAuth);
+  app.use("/api", adminRouter);
+  app.use("/api/games", gamesRouter);
+  app.use("/api/assignments", assignmentsRouter);
+  app.use("/api/questions", questionsRouter);
+  app.use("/api/quizzes", quizzesRouter);
+  app.use("/api/documents", documentsRouter);
+  app.use("/api/ai", aiRouter);
+  app.use("/api/mastery", masteryRouter);
+
+  app.use("/api", (_req, res) => res.status(404).json({ error: { code: "NOT_FOUND", message: "No such endpoint" } }));
+  app.use(errorHandler);
+  return app;
+}

@@ -1,0 +1,274 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector]
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+enum Board {
+  CBSE
+  TN
+}
+
+enum QuestionStatus {
+  DRAFT
+  APPROVED
+  REJECTED
+}
+
+enum QuestionOrigin {
+  MANUAL
+  AI
+}
+
+enum AssignmentType {
+  GAME
+  QUIZ
+}
+
+enum DocType {
+  SYLLABUS
+  NOTES
+  QUESTION_PAPER
+  OTHER
+}
+
+enum DocStatus {
+  PROCESSING
+  READY
+  FAILED
+}
+
+model School {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  users     User[]
+  classes   Class[]
+  subjects  Subject[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  schoolId     String
+  school       School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  role         Role
+  name         String
+  email        String   @unique
+  passwordHash String
+  classId      String? // students only
+  class        Class?   @relation(fields: [classId], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  teaching TeacherAssignment[]
+
+  @@index([schoolId, role])
+}
+
+model Class {
+  id       String    @id @default(cuid())
+  schoolId String
+  school   School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  name     String
+  grade    Int
+  board    Board
+  students User[]
+  subjects Subject[]
+
+  @@unique([schoolId, name])
+}
+
+model Subject {
+  id       String              @id @default(cuid())
+  schoolId String
+  school   School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  classId  String
+  class    Class               @relation(fields: [classId], references: [id], onDelete: Cascade)
+  name     String
+  teachers TeacherAssignment[]
+
+  @@unique([classId, name])
+}
+
+model TeacherAssignment {
+  id        String  @id @default(cuid())
+  teacherId String
+  teacher   User    @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  subjectId String
+  subject   Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([teacherId, subjectId])
+}
+
+model Game {
+  id          String   @id @default(cuid())
+  schoolId    String? // null = global seeded game (ChemAmaze)
+  board       Board
+  grade       Int
+  subject     String
+  chapter     String
+  title       String
+  embedUrl    String
+  sourceUrl   String?
+  sourceKey   String?  @unique
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([board, grade, subject])
+}
+
+model Question {
+  id             String         @id @default(cuid())
+  schoolId       String
+  subjectId      String
+  chapter        String
+  prompt         String
+  options        String[]
+  correctIndex   Int
+  explanation    String         @default("")
+  status         QuestionStatus @default(DRAFT)
+  origin         QuestionOrigin @default(MANUAL)
+  documentId     String?
+  sourceChunkIds String[]
+  createdById    String
+  createdAt      DateTime       @default(now())
+  quizzes        QuizQuestion[]
+
+  @@index([schoolId, subjectId, status])
+}
+
+model Quiz {
+  id          String         @id @default(cuid())
+  schoolId    String
+  subjectId   String
+  title       String
+  createdById String
+  createdAt   DateTime       @default(now())
+  questions   QuizQuestion[]
+}
+
+model QuizQuestion {
+  quizId     String
+  quiz       Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  position   Int
+
+  @@id([quizId, questionId])
+}
+
+model Assignment {
+  id          String                 @id @default(cuid())
+  schoolId    String
+  classId     String
+  type        AssignmentType
+  gameId      String?
+  quizId      String?
+  title       String
+  dueAt       DateTime?
+  createdById String
+  createdAt   DateTime               @default(now())
+  completions AssignmentCompletion[]
+
+  @@index([classId])
+}
+
+model AssignmentCompletion {
+  assignmentId String
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId    String
+  completedAt  DateTime   @default(now())
+
+  @@id([assignmentId, studentId])
+}
+
+model QuizAttempt {
+  id           String        @id @default(cuid())
+  quizId       String
+  studentId    String
+  assignmentId String?
+  score        Int
+  total        Int
+  createdAt    DateTime      @default(now())
+  answers      AnswerEvent[]
+
+  @@index([studentId])
+}
+
+model AnswerEvent {
+  id            String      @id @default(cuid())
+  attemptId     String
+  attempt       QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  studentId     String
+  questionId    String
+  subjectId     String
+  chapter       String
+  selectedIndex Int
+  isCorrect     Boolean
+  answeredAt    DateTime    @default(now())
+
+  @@index([studentId, subjectId, chapter])
+}
+
+model Document {
+  id           String    @id @default(cuid())
+  schoolId     String
+  subjectId    String
+  title        String
+  type         DocType
+  filePath     String
+  status       DocStatus @default(PROCESSING)
+  error        String?
+  pages        Int       @default(0)
+  uploadedById String
+  createdAt    DateTime  @default(now())
+  chunks       Chunk[]
+}
+
+model Chunk {
+  id         String                      @id @default(cuid())
+  documentId String
+  document   Document                    @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  schoolId   String
+  subjectId  String
+  page       Int
+  text       String
+  embedding  Unsupported("vector(384)")?
+
+  @@index([schoolId, subjectId])
+}
+
+model Mastery {
+  studentId String
+  subjectId String
+  chapter   String
+  pKnown    Float
+  attempts  Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@id([studentId, subjectId, chapter])
+}
+
+model AiUsage {
+  id           String   @id @default(cuid())
+  schoolId     String
+  userId       String
+  feature      String
+  model        String
+  inputTokens  Int
+  outputTokens Int
+  costUsd      Float
+  createdAt    DateTime @default(now())
+
+  @@index([schoolId, createdAt])
+}

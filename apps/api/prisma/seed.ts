@@ -1,0 +1,69 @@
+import { readFileSync } from "node:fs";
+import argon2 from "argon2";
+import { PrismaClient } from "@prisma/client";
+
+/**
+ * 1. The 18 ChemAmaze games from Diksha's IIT Madras internship become global, curriculum-tagged games.
+ * 2. A demo school with an admin, a teacher and three students (idempotent).
+ */
+const prisma = new PrismaClient();
+
+interface Record_ {
+  sourceKey: string;
+  subject: string;
+  grade: number;
+  chapter: string;
+  topic: string;
+  title: string;
+  originalUrl: string;
+  embedUrl: string;
+}
+
+const DEMO_PASSWORD = "Demo@12345";
+
+async function main() {
+  const seed = JSON.parse(readFileSync(new URL("./chemamaze-games.json", import.meta.url), "utf8")) as { records: Record_[] };
+  for (const r of seed.records) {
+    const data = {
+      board: "CBSE" as const,
+      grade: r.grade,
+      subject: r.subject,
+      chapter: `${r.chapter}: ${r.topic}`,
+      title: r.title,
+      embedUrl: r.embedUrl,
+      sourceUrl: r.originalUrl,
+    };
+    await prisma.game.upsert({ where: { sourceKey: r.sourceKey }, create: { ...data, sourceKey: r.sourceKey }, update: data });
+  }
+  console.log(`games: ${seed.records.length} ChemAmaze games seeded`);
+
+  if (await prisma.user.findUnique({ where: { email: "admin@demo.school" } })) {
+    console.log("demo school already exists");
+    return;
+  }
+  const passwordHash = await argon2.hash(DEMO_PASSWORD);
+  const school = await prisma.school.create({ data: { name: "Demo Public School" } });
+  const cls = await prisma.class.create({ data: { schoolId: school.id, name: "7-A", grade: 7, board: "CBSE" } });
+  const science = await prisma.subject.create({ data: { schoolId: school.id, classId: cls.id, name: "Science" } });
+  await prisma.subject.create({ data: { schoolId: school.id, classId: cls.id, name: "Mathematics" } });
+  await prisma.user.create({ data: { schoolId: school.id, role: "ADMIN", name: "Asha Admin", email: "admin@demo.school", passwordHash } });
+  const teacher = await prisma.user.create({
+    data: { schoolId: school.id, role: "TEACHER", name: "Meena Teacher", email: "teacher@demo.school", passwordHash },
+  });
+  await prisma.teacherAssignment.create({ data: { teacherId: teacher.id, subjectId: science.id } });
+  for (const [name, email] of [
+    ["Arjun Kumar", "arjun@demo.school"],
+    ["Priya Sharma", "priya@demo.school"],
+    ["Karthik Raja", "karthik@demo.school"],
+  ]) {
+    await prisma.user.create({ data: { schoolId: school.id, role: "STUDENT", name, email, passwordHash, classId: cls.id } });
+  }
+  console.log(`demo school created. Logins: admin@ / teacher@ / arjun@demo.school, password ${DEMO_PASSWORD}`);
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());
