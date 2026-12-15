@@ -4,6 +4,7 @@ import { prisma } from "../db.js";
 import { env } from "../env.js";
 import { logger } from "../logger.js";
 import { HttpError } from "../http.js";
+import { currentIds, inSpan } from "./otel.js";
 
 /**
  * Observability for AI features.
@@ -45,6 +46,17 @@ export async function withTrace<T>(
   fn: () => Promise<T>,
   summarize: (r: T) => { mode: string; output: string },
 ): Promise<{ result: T; traceId: string }> {
+  // Phase 2.6: the AI request is also an OpenTelemetry span, so it sits inside the HTTP request's trace
+  // with the database, ML and LLM calls under it. The two ids are stored together on the AiTrace row.
+  return inSpan(`ai ${meta.feature}`, { "eduquest.feature": meta.feature }, () => runTrace(ctx, meta, fn, summarize));
+}
+
+async function runTrace<T>(
+  ctx: { schoolId: string; userId: string },
+  meta: { feature: string; input: string },
+  fn: () => Promise<T>,
+  summarize: (r: T) => { mode: string; output: string },
+): Promise<{ result: T; traceId: string }> {
   const state: TraceState = { id: randomBytes(12).toString("hex"), promptVersion: "", generations: [] };
   const start = Date.now();
   let result: T | undefined;
@@ -61,6 +73,7 @@ export async function withTrace<T>(
     const g = state.generations;
     const row = {
       id: state.id,
+      otelTraceId: currentIds()?.traceId ?? null,
       ...ctx,
       feature: meta.feature,
       mode: summary.mode,

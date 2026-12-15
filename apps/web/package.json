@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@eduquest/shared": "*",
+    "@sentry/react": "^11.27.0",
     "@tanstack/react-query": "^5.62.0",
     "i18next": "^27.2.13",
     "react": "^19.0.0",

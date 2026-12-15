@@ -1,0 +1,136 @@
+# Grafana alerting, loaded at start-up (Phase 2.6).
+# Alerts go out by email. In dev, Grafana's SMTP points at Mailpit (see GF_SMTP_* in
+# docker-compose.yml), so you read them at http://localhost:8025.
+# Each rule is a Prometheus query (A) and a threshold on it (C). Rules with no data
+# count as OK, so a quiet dev stack stays green.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: eduquest-email
+    receivers:
+      - uid: eduquest-email
+        type: email
+        settings:
+          addresses: alerts@eduquest.local
+          singleEmail: true
+
+policies:
+  - orgId: 1
+    receiver: eduquest-email
+    group_by: [grafana_folder, alertname]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+
+groups:
+  - orgId: 1
+    name: eduquest
+    folder: EduQuest
+    interval: 1m
+    rules:
+      - uid: eduquest-5xx
+        title: API 5xx share above 5%
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: page }
+        annotations:
+          summary: "More than 5% of API requests are failing with a server error."
+          description: "Open the EduQuest health dashboard, find the route in '5xx by route', then look up a request ID in Sentry or Tempo."
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                sum(rate(http_server_request_duration_seconds_count{job="eduquest-api",http_response_status_code=~"5.."}[5m]))
+                / sum(rate(http_server_request_duration_seconds_count{job="eduquest-api"}[5m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: gt, params: [0.05] } }]
+
+      - uid: eduquest-latency
+        title: API p95 latency above 5 s
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warn }
+        annotations:
+          summary: "95% of API requests are taking longer than 5 seconds."
+          description: "Check 'p95 latency by route'. AI routes are usually the cause: look at LLM call time."
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job="eduquest-api"}[5m])))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: gt, params: [5] } }]
+
+      - uid: eduquest-queue-backlog
+        title: Job queue backlog above 50
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warn }
+        annotations:
+          summary: "More than 50 jobs have been waiting for 10 minutes."
+          description: "The worker may be down or stuck. Check that it is running and look at 'Job outcomes'."
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: sum(eduquest_queue_jobs{state="waiting"})
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: gt, params: [50] } }]
+
+      - uid: eduquest-job-failed
+        title: Background job failed
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warn }
+        annotations:
+          summary: "A background job failed after its last retry."
+          description: "The error is in Sentry (tag job) and in the worker logs on the dashboard."
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: sum by (job_name) (increase(eduquest_job_runs_total{outcome="failed"}[15m]))
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: gt, params: [0] } }]

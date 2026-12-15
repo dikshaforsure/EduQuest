@@ -23,6 +23,8 @@ export const ta: typeof en = {
     email: "மின்னஞ்சல்",
     password: "கடவுச்சொல்",
     language: "மொழி",
+    crashed: "இந்தப் பக்கத்தில் ஏதோ தவறு நடந்துவிட்டது.",
+    reload: "மீண்டும் ஏற்று",
     emailMe: "நினைவூட்டல்களையும் சுருக்கங்களையும் மின்னஞ்சலில் அனுப்பு",
     classShort: "வ. {{grade}}",
     close: "மூடு",

@@ -20,6 +20,8 @@ export const en = {
     email: "Email",
     password: "Password",
     language: "Language",
+    crashed: "Something went wrong on this page.",
+    reload: "Reload",
     emailMe: "Email me reminders and summaries",
     classShort: "Cl. {{grade}}",
     close: "Close",

@@ -175,6 +175,8 @@ Open http://localhost:5173. The seeded demo accounts all use the password `Demo@
 
 To try the AI features, sign in as the teacher, open **Documents**, upload `samples/acids-bases-notes.pdf`, then use **AI Copilot** and **Ask the Syllabus**. The first upload downloads the embedding model (~120 MB, once). Uploads are processed by the job worker; scanned pages, in English or Tamil, are read with OCR. To try that, `npm run ocr:sample -w apps/api` writes `scanned-english.pdf` and `scanned-tamil.pdf` to upload. Set `ANTHROPIC_API_KEY` (primary) and/or `GEMINI_API_KEY` (secondary, free key from Google AI Studio) in `apps/api/.env`; with neither, the offline engine is used. The API logs the active chain at startup.
 
+**Seeing what the system is doing (optional).** `npm run obs:up` starts one Grafana container with Tempo, Prometheus and Loki inside (about 1 GB of RAM). Then uncomment `OTEL_EXPORTER_OTLP_ENDPOINT` in `apps/api/.env` and `apps/ml/.env` and restart `npm run dev`. Grafana is at http://localhost:3000; the **EduQuest health** dashboard shows request rate, errors, latency, queue depth, job outcomes, LLM tokens and ML calls. A request is one trace from the API through the queue, the worker, the ML service and the LLM call, and every 500 shows the user a short request ID you can search for in Tempo. Alerts (5xx share, slow responses, queue backlog, failed jobs) are emailed to Mailpit at http://localhost:8025. Error reports go to Sentry once `SENTRY_DSN` (API) or `VITE_SENTRY_DSN` (web) is set; without them Sentry stays off.
+
 ```bash
 npm test                     # API unit tests (Vitest)
 npm run typecheck

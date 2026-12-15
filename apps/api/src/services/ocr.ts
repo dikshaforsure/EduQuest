@@ -7,6 +7,7 @@ import type { PDFDocumentProxy } from "pdfjs-dist/types/src/display/api.js";
 import { createWorker, OEM } from "tesseract.js";
 import { env } from "../env.js";
 import type { PageText } from "./chunk.js";
+import { inSpan } from "./otel.js";
 
 const require = createRequire(import.meta.url);
 // @napi-rs/canvas is pinned to the exact version pdfjs-dist depends on: with two copies installed,
@@ -28,7 +29,11 @@ async function languageFolder(langs: string[]) {
 }
 
 /** Renders each page to an image and reads it with Tesseract (OCR_LANGS, default English + Tamil). */
-export async function ocrPages(pdf: PDFDocumentProxy, pageNumbers: number[]): Promise<(PageText & { confidence: number })[]> {
+export function ocrPages(pdf: PDFDocumentProxy, pageNumbers: number[]): Promise<(PageText & { confidence: number })[]> {
+  return inSpan("ocr", { "eduquest.ocr.pages": pageNumbers.length, "eduquest.ocr.langs": env.OCR_LANGS }, () => ocrNow(pdf, pageNumbers));
+}
+
+async function ocrNow(pdf: PDFDocumentProxy, pageNumbers: number[]): Promise<(PageText & { confidence: number })[]> {
   const langs = env.OCR_LANGS.split("+");
   const worker = await createWorker(langs, OEM.LSTM_ONLY, { langPath: await languageFolder(langs), cacheMethod: "none", gzip: true });
   const out: (PageText & { confidence: number })[] = [];

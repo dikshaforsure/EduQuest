@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { z, ZodError, type ZodTypeAny } from "zod";
 import { MulterError } from "multer";
 import { logger } from "./logger.js";
+import { reportError } from "./services/sentry.js";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string, public code = "ERROR") {
@@ -39,5 +40,6 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     return res.status(status).json({ error: { code: "BAD_REQUEST", message: (err as Error).message } });
   }
   logger.error({ err, reqId: req.id }, "unhandled error");
+  reportError(err, { request_id: String(req.id), route: req.route?.path, user_id: req.user?.id });
   res.status(500).json({ error: { code: "INTERNAL", message: "Something went wrong", requestId: req.id } });
 }

@@ -1,7 +1,9 @@
 import { Queue } from "bullmq";
 import { Redis } from "ioredis";
+import { BullMQOtel } from "bullmq-otel";
 import { env } from "../env.js";
 import { logger } from "../logger.js";
+import { meter } from "./otel.js";
 
 /**
  * Background jobs (Phase 2.4). With REDIS_URL set, jobs go on a BullMQ queue and `npm run worker`
@@ -18,7 +20,12 @@ export type JobMap = {
 };
 
 export const redis = () => new Redis(env.REDIS_URL!, { maxRetriesPerRequest: null });
-const queue = env.REDIS_URL ? new Queue(QUEUE, { connection: redis() }) : null;
+/**
+ * Phase 2.6: BullMQ's OpenTelemetry plugin puts the trace context into each job, so the worker's
+ * span for a job continues the trace of the request that queued it. A no-op while telemetry is off.
+ */
+export const telemetry = () => new BullMQOtel({ tracerName: "eduquest" });
+const queue = env.REDIS_URL ? new Queue(QUEUE, { connection: redis(), telemetry: telemetry() }) : null;
 export const queueKind = queue ? "bullmq" : "inline";
 
 type Runner = { [K in keyof JobMap]: (data: JobMap[K]) => Promise<void> };
@@ -40,6 +47,18 @@ export async function enqueue<K extends keyof JobMap>(name: K, data: JobMap[K]) 
  * Timed jobs, set up by the worker: reminders every hour, parent summaries on Sundays at 6 pm IST.
  * Without Redis there is no scheduler; an admin can still run either job from the API.
  */
+/**
+ * Queue depth as a gauge (Phase 2.6), read from Redis each time metrics are exported. Only the worker
+ * calls this, so the numbers are not counted twice.
+ */
+export function observeQueue() {
+  if (!queue) return;
+  meter.createObservableGauge("eduquest.queue.jobs", { description: "Jobs in the queue by state" }).addCallback(async (result) => {
+    const counts = await queue.getJobCounts("waiting", "active", "delayed", "failed");
+    for (const [state, n] of Object.entries(counts)) result.observe(n, { queue: QUEUE, state });
+  });
+}
+
 export async function scheduleJobs() {
   if (!queue) return;
   await queue.upsertJobScheduler("due-reminders", { every: 60 * 60 * 1000 }, { name: "due-reminders", data: {} });

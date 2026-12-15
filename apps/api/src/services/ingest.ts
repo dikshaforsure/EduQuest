@@ -7,6 +7,7 @@ import { embed, toVectorLiteral } from "./embeddings.js";
 import { extractPdfText } from "./pdf.js";
 import { registerInline } from "./queue.js";
 import { getObject } from "./storage.js";
+import { inSpan } from "./otel.js";
 
 /**
  * PDF -> pages (OCR for scanned ones) -> chunks -> embeddings -> pgvector.
@@ -15,7 +16,8 @@ import { getObject } from "./storage.js";
  */
 export async function ingestDocument(documentId: string) {
   const doc = await prisma.document.findUniqueOrThrow({ where: { id: documentId } });
-  const { pages, ocrPages, skippedPages } = await extractPdfText(await getObject(doc.fileKey));
+  const file = await getObject(doc.fileKey);
+  const { pages, ocrPages, skippedPages } = await inSpan("pdf.extract", { "eduquest.document.id": documentId }, () => extractPdfText(file));
   const chunks = chunkPages(pages);
   if (!chunks.length) {
     // Retrying won't help: the file has no text and OCR found none.

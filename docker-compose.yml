@@ -46,7 +46,27 @@ services:
     ports:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
+  # Observability (Phase 2.6): one container with an OpenTelemetry collector, Tempo (traces),
+  # Prometheus (metrics), Loki (logs) and Grafana on http://localhost:3000. The API, worker and ML
+  # service send to it over OTLP/HTTP on 4318 when OTEL_EXPORTER_OTLP_ENDPOINT is set.
+  # Grafana's alert emails go to Mailpit. Local development only: anonymous admin access, no TLS.
+  otel:
+    image: grafana/otel-lgtm:0.43.0
+    environment:
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: mail:1025
+      GF_SMTP_FROM_ADDRESS: grafana@eduquest.local
+      GF_SMTP_FROM_NAME: EduQuest alerts
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:4318:4318"
+    volumes:
+      - ./infra/grafana/provisioning/dashboards/eduquest.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/eduquest.yaml:ro
+      - ./infra/grafana/provisioning/alerting/eduquest.yaml:/otel-lgtm/grafana/conf/provisioning/alerting/eduquest.yaml:ro
+      - ./infra/grafana/dashboards:/otel-lgtm/eduquest-dashboards:ro
+      - otel:/data
 volumes:
   pgdata:
   redisdata:
   s3data:
+  otel:

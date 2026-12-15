@@ -3,6 +3,8 @@ import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import { pinoHttp } from "pino-http";
 import { randomUUID } from "node:crypto";
+import { context } from "@opentelemetry/api";
+import { getRPCMetadata } from "@opentelemetry/core";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +34,8 @@ export function createApp() {
         directives: {
           // Games are embedded only from Wordwall; everything else stays same-origin.
           "frame-src": ["'self'", "https://wordwall.net", "https://www.wordwall.net"],
+          // The browser's Sentry SDK (Phase 2.6) posts error reports to Sentry's ingest hosts.
+          "connect-src": ["'self'", "https://*.ingest.sentry.io", "https://*.ingest.us.sentry.io", "https://*.ingest.de.sentry.io"],
         },
       },
     }),
@@ -40,8 +44,13 @@ export function createApp() {
     pinoHttp({
       logger,
       genReqId: (req, res) => {
-        const id = (req.headers["x-request-id"] as string) || randomUUID();
+        // Accept a proxy's id only if it looks like one, so a client can't put anything in our logs.
+        const given = req.headers["x-request-id"];
+        const id = typeof given === "string" && /^[\w.-]{8,100}$/.test(given) ? given : randomUUID();
         res.setHeader("x-request-id", id);
+        // Phase 2.6: the same id on the HTTP span, so Grafana can find a request from the id a user reports.
+        // getRPCMetadata gives the HTTP server span itself, not the middleware span that is active here.
+        getRPCMetadata(context.active())?.span?.setAttribute("http.request.id", id);
         return id;
       },
       autoLogging: { ignore: (req) => req.url === "/api/health" },

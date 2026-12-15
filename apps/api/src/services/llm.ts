@@ -7,6 +7,8 @@ import { logger } from "../logger.js";
 import { HttpError } from "../http.js";
 import type { RetrievedChunk } from "./rag.js";
 import { currentTrace } from "./trace.js";
+import { inSpan, llmDuration, llmTokens } from "./otel.js";
+import { trace as otelTrace } from "@opentelemetry/api";
 
 /**
  * All LLM calls go through here, so guardrails, cost logging and fallback live in one place.
@@ -53,6 +55,12 @@ export async function logUsage(u: {
   const trace = currentTrace();
   trace?.generations.push({ name: u.feature, model: u.model, inputTokens: u.inputTokens, outputTokens: u.outputTokens, costUsd, start: u.start, end });
   const { start, ...row } = u;
+  // OpenTelemetry (Phase 2.6): usage on the current LLM span, and as metrics for the dashboard.
+  const provider = u.model.startsWith("claude") ? "anthropic" : "gemini";
+  otelTrace.getActiveSpan()?.setAttributes({ "gen_ai.usage.input_tokens": u.inputTokens, "gen_ai.usage.output_tokens": u.outputTokens, "eduquest.cost_usd": costUsd });
+  llmTokens.add(u.inputTokens, { provider, model: u.model, direction: "input" });
+  llmTokens.add(u.outputTokens, { provider, model: u.model, direction: "output" });
+  llmDuration.record((end - start) / 1000, { provider, model: u.model, feature: u.feature });
   await prisma.aiUsage.create({ data: { ...row, costUsd, latencyMs: end - start, traceId: trace?.id } });
 }
 
@@ -209,7 +217,13 @@ async function generate<S extends z.ZodType>(ctx: Ctx, r: GenRequest<S>): Promis
   let last: unknown;
   for (const p of chain) {
     try {
-      return { data: await (p === "claude" ? callClaude(ctx, r) : callGemini(ctx, r)), provider: p };
+      // One span per provider attempt, named the way OpenTelemetry's GenAI conventions suggest.
+      const data = await inSpan(
+        `chat ${modelFor(p, r.tier)}`,
+        { "gen_ai.system": p === "claude" ? "anthropic" : "gemini", "gen_ai.operation.name": "chat", "gen_ai.request.model": modelFor(p, r.tier), "eduquest.feature": r.feature },
+        () => (p === "claude" ? callClaude(ctx, r) : callGemini(ctx, r)),
+      );
+      return { data, provider: p };
     } catch (err) {
       if (!isFallbackError(err)) throw err;
       logger.warn({ provider: p, code: (err as HttpError).code }, "AI provider failed, trying next");

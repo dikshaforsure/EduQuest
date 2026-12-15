@@ -1,5 +1,6 @@
 import { pipeline, type FeatureExtractionPipeline } from "@huggingface/transformers";
 import { logger } from "../logger.js";
+import { inSpan } from "./otel.js";
 
 /**
  * Local multilingual embeddings (English + Tamil), no API cost.
@@ -20,7 +21,12 @@ function getExtractor() {
   return extractor;
 }
 
-export async function embed(texts: string[], kind: "query" | "passage"): Promise<number[][]> {
+/** Embeds texts with the local model. Traced (Phase 2.6): on CPU this is often the slowest step. */
+export function embed(texts: string[], kind: "query" | "passage"): Promise<number[][]> {
+  return inSpan("embed", { "eduquest.embed.kind": kind, "eduquest.embed.texts": texts.length }, () => embedNow(texts, kind));
+}
+
+async function embedNow(texts: string[], kind: "query" | "passage"): Promise<number[][]> {
   const fx = await getExtractor();
   const out: number[][] = [];
   const BATCH = 16;

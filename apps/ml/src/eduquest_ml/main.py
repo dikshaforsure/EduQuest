@@ -16,13 +16,19 @@ import os
 import secrets
 from pathlib import Path
 
+from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from . import bkt
+from .telemetry import predictions, setup, tracer
+
+# Local settings from apps/ml/.env, if present (gitignored). Real environment variables win.
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 log = logging.getLogger("eduquest_ml")
 app = FastAPI(title="EduQuest ML", version="0.2.0")
+setup(app)  # OpenTelemetry, only when OTEL_EXPORTER_OTLP_ENDPOINT is set (Phase 2.6)
 TOKEN = os.environ.get("ML_SERVICE_TOKEN", "")
 KNOWLEDGE_MODEL = os.environ.get("KNOWLEDGE_MODEL", "bkt")
 DKT_MODEL_PATH = Path(os.environ.get("DKT_MODEL_PATH", Path(__file__).resolve().parents[2] / "models" / "eduquest-dkt.npz"))
@@ -99,13 +105,15 @@ def predict(req: PredictRequest) -> PredictResponse:
     by_skill: dict[str, list[bool]] = {}
     for e in req.events:
         by_skill.setdefault(e.skill, []).append(e.correct)
-    next_dkt = dkt.next_correct([(e.skill, e.correct) for e in req.events]) if dkt else None
+    with tracer.start_as_current_span("knowledge.infer", attributes={"ml.model": "dkt" if dkt else "bkt", "ml.events": len(req.events)}):
+        next_dkt = dkt.next_correct([(e.skill, e.correct) for e in req.events]) if dkt else None
     out = []
     for skill, answers in by_skill.items():
         pk = bkt.replay(answers)
         k = dkt.index.get(skill) if next_dkt is not None else None
         p_next, model = (float(next_dkt[k]), "dkt") if k is not None else (bkt.p_correct(pk), "bkt")
         out.append(SkillPrediction(skill=skill, p_known=pk, p_next_correct=p_next, mastered=pk >= bkt.MASTERED, model=model))
+    predictions.add(len(out), {"endpoint": "knowledge", "model": "dkt" if dkt else "bkt"})
     return PredictResponse(predictions=out)
 
 
@@ -131,4 +139,7 @@ def predict_risk(req: RiskRequest) -> dict:
     if not risk:
         raise HTTPException(status_code=503, detail="risk model not loaded")
     rows = [{"today": s.today, "active_days": s.active_days, "due": [(d.due_day, d.submitted_day, d.score) for d in s.due]} for s in req.students]
-    return {"model": "xgb", "threshold": risk.threshold, "students": [{"id": s.id, **r} for s, r in zip(req.students, risk.predict(rows))]}
+    with tracer.start_as_current_span("risk.infer", attributes={"ml.model": "xgb", "ml.students": len(rows)}):
+        scored = risk.predict(rows)
+    predictions.add(len(scored), {"endpoint": "risk", "model": "xgb"})
+    return {"model": "xgb", "threshold": risk.threshold, "students": [{"id": s.id, **r} for s, r in zip(req.students, scored)]}

@@ -1,6 +1,9 @@
+import { noteFailedRequest } from "./sentry";
+
 export class ApiError extends Error {
-  constructor(public status: number, message: string, public code?: string) {
-    super(message);
+  constructor(public status: number, message: string, public code?: string, public requestId?: string) {
+    // A server error shows its request id, so a teacher can quote it and we can find the request.
+    super(requestId ? `${message} (ref ${requestId.slice(0, 8)})` : message);
   }
 }
 
@@ -13,7 +16,11 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
   });
   const data = res.headers.get("content-type")?.includes("json") ? await res.json() : null;
-  if (!res.ok) throw new ApiError(res.status, data?.error?.message ?? `Request failed (${res.status})`, data?.error?.code);
+  if (!res.ok) {
+    const requestId = res.status >= 500 ? (res.headers.get("x-request-id") ?? undefined) : undefined;
+    if (requestId) noteFailedRequest(requestId);
+    throw new ApiError(res.status, data?.error?.message ?? `Request failed (${res.status})`, data?.error?.code, requestId);
+  }
   return data as T;
 }
 

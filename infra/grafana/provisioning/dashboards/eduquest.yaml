@@ -1,0 +1,9 @@
+# Loads the EduQuest dashboards (Phase 2.6) from infra/grafana/dashboards, mounted read-only.
+apiVersion: 1
+providers:
+  - name: EduQuest
+    folder: EduQuest
+    type: file
+    disableDeletion: true
+    options:
+      path: /otel-lgtm/eduquest-dashboards

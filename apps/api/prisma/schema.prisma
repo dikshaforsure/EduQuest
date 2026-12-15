@@ -306,6 +306,7 @@ model AiTrace {
   costUsd         Float    @default(0)
   rating          Int? // +1 / -1 from the user who made the request
   feedbackComment String?
+  otelTraceId     String? // OpenTelemetry trace id (Phase 2.6), to open the full trace in Grafana
   createdAt       DateTime @default(now())
 
   @@index([schoolId, createdAt])
