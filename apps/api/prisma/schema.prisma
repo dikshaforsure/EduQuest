@@ -142,6 +142,11 @@ model Question {
   sourceChunkIds String[]
   createdById    String
   createdAt      DateTime       @default(now())
+  // IRT 2PL calibration (null until calibrated)
+  irtA           Float?
+  irtB           Float?
+  irtN           Int            @default(0)
+  calibratedAt   DateTime?
   quizzes        QuizQuestion[]
 
   @@index([schoolId, subjectId, status])

@@ -95,6 +95,30 @@ P(L next)      = P(L | obs) + (1 − P(L | obs)) · T
 
 A chapter counts as mastered at ≥ 0.95. The tests in `bkt.test.ts` check the update against hand-calculated values (0.2 → 0.6 after a correct answer). Phase 1 fits the parameters per chapter from real answer data and compares BKT with logistic-regression and DKT baselines.
 
+## The ML: Item Response Theory (question quality)
+
+BKT measures the **student**; IRT measures the **question**. The 2PL model says
+
+```
+P(correct | ability θ) = σ(a · (θ − b))
+```
+
+- `b` (difficulty) is the ability at which a student has a 50% chance.
+- `a` (discrimination) is how sharply the question separates students who know the topic from those who don't.
+
+`services/irt.ts` fits `a` and `b` for every approved question in a subject by marginal MAP (Bock–Aitkin EM over a 41-point ability grid), using only each student's **first** answer to each question. Priors (`b ~ N(0, 2²)`, `a ~ N(1, 1)`) keep small classes stable. The teacher's **Question Quality** page shows the estimates alongside classical stats (n, % correct) and flags questions:
+
+| Flag | Rule | Meaning |
+|---|---|---|
+| Check answer key | `a < 0` | Strong students get it wrong more than weak ones |
+| Low discrimination | `a < 0.5` | Tells you little about who knows the topic |
+| Too easy / too hard | `b < −2.5` / `b > 2.5` | Almost everyone / no one gets it right |
+| Needs more answers | `n < 20` | Too little data to trust |
+
+The quiz builder shows easy / medium / hard badges from calibrated `b`. `irt.test.ts` simulates students with known parameters and checks the fit recovers them (difficulty correlation > 0.95). It also checks that discrimination is not inflated on a 5-question quiz, which is the reason the fit is marginal rather than joint.
+
+**Demo data:** the demo school has 3 students, too few for IRT. `npm run db:simulate -w apps/api -- "<subject id>" 80` adds a clearly labelled simulated class (`7-SIM`, "Sim Student NN", no login, no mastery rows) whose answers come from known parameters, then prints the truth to compare against.
+
 ## Run it locally
 
 Prerequisites: Node 22+, Docker.
@@ -150,6 +174,6 @@ samples/           sample chapter PDF generator
 ## Roadmap
 
 Phases 1–3 are in [PROJECT_PLAN.md](PROJECT_PLAN.md):
-- **Phase 1:** LangGraph study-coach agent, CBSE ↔ TN syllabus alignment model, IRT, semantic cache, Langfuse.
+- **Phase 1:** IRT question calibration (done), LangGraph study-coach agent, CBSE ↔ TN syllabus alignment model, semantic cache, Langfuse.
 - **Phase 2:** DKT in PyTorch, engagement-risk model with SHAP, parent portal, Tamil UI, queues.
 - **Phase 3:** full test suites, security hardening, pilot.

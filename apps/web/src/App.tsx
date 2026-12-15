@@ -15,6 +15,7 @@ import { TeacherCopilot } from "./pages/teacher/Copilot";
 import { TeacherQuestions } from "./pages/teacher/Questions";
 import { TeacherAssignments } from "./pages/teacher/Assignments";
 import { TeacherInsights } from "./pages/teacher/Insights";
+import { TeacherQuality } from "./pages/teacher/Quality";
 import { StudentHome } from "./pages/student/Home";
 import { StudentQuiz } from "./pages/student/Quiz";
 import { StudentResult } from "./pages/student/Result";
@@ -56,6 +57,7 @@ export function App() {
       <Route path="/teacher/copilot" element={T(<TeacherCopilot />)} />
       <Route path="/teacher/questions" element={T(<TeacherQuestions />)} />
       <Route path="/teacher/insights" element={T(<TeacherInsights />)} />
+      <Route path="/teacher/quality" element={T(<TeacherQuality />)} />
 
       <Route path="/student" element={S(<StudentHome />)} />
       <Route path="/student/quiz/:quizId" element={S(<StudentQuiz />)} />

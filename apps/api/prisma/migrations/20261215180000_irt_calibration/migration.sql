@@ -1,0 +1,5 @@
+-- IRT 2PL calibration columns (Phase 1.3)
+ALTER TABLE "Question" ADD COLUMN     "calibratedAt" TIMESTAMP(3),
+ADD COLUMN     "irtA" DOUBLE PRECISION,
+ADD COLUMN     "irtB" DOUBLE PRECISION,
+ADD COLUMN     "irtN" INTEGER NOT NULL DEFAULT 0;

@@ -17,6 +17,7 @@ const NAV: Record<Me["role"], [string, string][]> = {
     ["/teacher/copilot", "AI Copilot"],
     ["/teacher/questions", "Questions & Quizzes"],
     ["/teacher/insights", "Class Insights"],
+    ["/teacher/quality", "Question Quality"],
     ["/ask", "Ask the Syllabus"],
   ],
   STUDENT: [

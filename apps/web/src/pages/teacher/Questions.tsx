@@ -104,6 +104,11 @@ export function TeacherQuestions() {
                           <div className="font-medium">{q.prompt}</div>
                           <div className="text-slate-500">Answer: {q.options[q.correctIndex]}</div>
                         </div>
+                        {q.irtB !== null && q.irtN >= 20 && (
+                          <Badge tone={q.irtB < -0.5 ? "green" : q.irtB > 0.5 ? "amber" : "indigo"}>
+                            {q.irtB < -0.5 ? "easy" : q.irtB > 0.5 ? "hard" : "medium"}
+                          </Badge>
+                        )}
                         {q.origin === "AI" && <Badge tone="indigo">AI</Badge>}
                         <button
                           type="button"

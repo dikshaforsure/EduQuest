@@ -37,6 +37,9 @@ export interface Question {
   explanation: string;
   status: "DRAFT" | "APPROVED" | "REJECTED";
   origin: "MANUAL" | "AI";
+  irtA: number | null;
+  irtB: number | null;
+  irtN: number;
   sourceChunkIds: string[];
 }
 

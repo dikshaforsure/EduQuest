@@ -57,6 +57,18 @@ The *why* behind each choice, with the alternative and when we'd switch.
   - compare on next-answer prediction AUC against a majority baseline, logistic regression and DKT;
   - add a prerequisite graph for recommendations.
 
+## ML: Item Response Theory (Phase 1.3)
+- **Why IRT next to BKT:** BKT estimates what a student knows; it assumes every question is equally good. IRT tests that assumption. It shows which questions are too easy, too hard, or don't separate strong from weak students. A wrong answer key shows up as negative discrimination.
+- **Why 2PL, not 1PL/3PL:** 1PL (Rasch) cannot flag poor discrimination, which is the main point. 3PL adds a guessing parameter that needs far more data than a class produces.
+- **Why marginal, not joint estimation:** joint MAP (estimate every student's θ alongside the items) was tried first. On a 5-question quiz it returned `a ≈ 3.3` for a true `1.4`, the known joint-ML bias on short tests. Marginal EM integrates θ out and recovered `a ≈ 1.5–1.9`. A unit test guards this.
+- **Why first attempts only:** retakes after seeing feedback make questions look easier than they are. This is the same rule BKT uses.
+- **Why simulated demo data:** IRT needs dozens of students per question. The simulator is labelled in every name, uses known parameters, and the fit is checked against them. It is not presented as real class data.
+- **Limits:**
+  - one ability per subject (unidimensional), although chapters differ;
+  - calibration runs on demand, not on a schedule;
+  - the Copilot does not yet use calibrated difficulty when generating, and generated questions have no data until students answer them.
+  - A miskeyed question at an extreme difficulty can settle at a small positive `a`. It is still flagged as too easy or too hard.
+
 ## Known gaps (next phases)
 - No server-side session revocation, no password reset, no email verification.
 - No OCR for scanned PDFs; Tamil UI not built yet.
