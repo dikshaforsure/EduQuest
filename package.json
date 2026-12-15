@@ -12,11 +12,20 @@
     "dev:ml": "uv run --project apps/ml uvicorn eduquest_ml.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir apps/ml/src --app-dir apps/ml/src",
     "test:ml": "uv run --project apps/ml --group train pytest apps/ml/tests -q",
     "build": "npm run build -w apps/api && npm run build -w apps/web",
-    "test": "npm test -w apps/api",
-    "typecheck": "npm run typecheck -w apps/api && npm run typecheck -w apps/web"
+    "test": "npm test -w apps/api && npm test -w apps/web",
+    "typecheck": "npm run typecheck -w apps/api && npm run typecheck -w apps/web",
+    "lint": "eslint .",
+    "audit": "node scripts/audit.mjs",
+    "test:integration": "npm run test:integration -w apps/api",
+    "e2e": "npm run e2e -w apps/web"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "concurrently": "^9.1.0",
-    "typescript": "^5.7.0"
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.76.0"
   }
 }

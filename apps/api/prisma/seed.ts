@@ -19,7 +19,12 @@ interface Record_ {
   embedUrl: string;
 }
 
-const DEMO_PASSWORD = "Demo@12345";
+// Demo accounts are for local use and demos. Tests set their own password with DEMO_PASSWORD.
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD || "Demo@12345";
+if (process.env.NODE_ENV === "production" && process.env.SEED_DEMO !== "1") {
+  console.error("Refusing to create demo accounts with a known password in production. Set SEED_DEMO=1 to override.");
+  process.exit(1);
+}
 
 async function main() {
   const seed = JSON.parse(readFileSync(new URL("./chemamaze-games.json", import.meta.url), "utf8")) as { records: Record_[] };

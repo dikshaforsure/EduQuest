@@ -18,14 +18,15 @@
     "db:align": "tsx --env-file=.env prisma/align.ts",
     "eval:align": "tsx scripts/eval-alignment.ts",
     "ml:export": "tsx --env-file=.env scripts/export-answers.ts",
-    "ocr:sample": "tsx scripts/make-scanned-pdf.ts"
+    "ocr:sample": "tsx scripts/make-scanned-pdf.ts",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "latest",
     "@aws-sdk/client-s3": "^3.1190.0",
     "@aws-sdk/s3-request-presigner": "^3.1190.0",
     "@eduquest/shared": "*",
-    "@huggingface/transformers": "^3.5.0",
+    "@huggingface/transformers": "^4.3.2",
     "@napi-rs/canvas": "0.1.100",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/auto-instrumentations-node": "^0.84.1",
@@ -57,19 +58,23 @@
     "pino-http": "^10.4.0",
     "tesseract.js": "^7.0.0",
     "tsx": "^4.19.0",
-    "zod": "^3.25.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@opentelemetry/context-async-hooks": "^3.1.2",
     "@opentelemetry/sdk-trace": "^3.1.2",
+    "@testcontainers/postgresql": "^12.2.3",
     "@types/cookie-parser": "^1.4.8",
     "@types/express": "^5.0.0",
     "@types/jsonwebtoken": "^9.0.9",
     "@types/multer": "^1.4.12",
     "@types/node": "^22.10.0",
     "@types/nodemailer": "^8.0.2",
+    "@types/supertest": "^7.2.1",
     "pino-pretty": "^13.0.0",
     "prisma": "^6.19.0",
+    "supertest": "^7.3.2",
+    "testcontainers": "^12.2.3",
     "vitest": "^3.0.0"
   }
 }

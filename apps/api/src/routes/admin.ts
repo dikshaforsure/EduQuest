@@ -38,6 +38,8 @@ adminRouter.post("/classes", adminOnly, async (req, res) => {
 
 adminRouter.delete("/classes/:id", adminOnly, async (req, res) => {
   const classId = req.params.id;
+  // School check first: answering "in use" for another school's id would confirm that it exists.
+  if (!(await prisma.class.findFirst({ where: { id: classId, schoolId: me(req).schoolId } }))) throw notFound("Class");
   const inUse =
     (await prisma.assignment.count({ where: { classId } })) + (await prisma.subject.count({ where: { classId } }));
   if (inUse) throw new HttpError(409, "This class still has subjects or assignments. Remove those first.", "CONFLICT");
@@ -62,6 +64,7 @@ adminRouter.post("/subjects", adminOnly, async (req, res) => {
 
 adminRouter.delete("/subjects/:id", adminOnly, async (req, res) => {
   const subjectId = req.params.id;
+  if (!(await prisma.subject.findFirst({ where: { id: subjectId, schoolId: me(req).schoolId } }))) throw notFound("Subject");
   const inUse =
     (await prisma.question.count({ where: { subjectId } })) +
     (await prisma.quiz.count({ where: { subjectId } })) +

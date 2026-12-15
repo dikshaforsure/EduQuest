@@ -17,7 +17,10 @@ function parseCsv(text: string) {
     let cur = "", q = false;
     for (const ch of line) {
       if (ch === '"') q = !q;
-      else if (ch === "," && !q) (cells.push(cur), (cur = ""));
+      else if (ch === "," && !q) {
+        cells.push(cur);
+        cur = "";
+      }
       else cur += ch;
     }
     cells.push(cur);

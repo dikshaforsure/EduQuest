@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { AskResponse } from "@eduquest/shared";
 import { prisma } from "../db.js";
 import { me, requireRole } from "../auth.js";
-import { badRequest, notFound, parse } from "../http.js";
+import { badRequest, cleanText, notFound, parse } from "../http.js";
 import { logger } from "../logger.js";
 import { assertSubjectAccess } from "../scope.js";
 import { env } from "../env.js";
@@ -32,7 +32,6 @@ const aiLimiter = rateLimit({
 });
 
 const NOT_FOUND = "I couldn't find this in your class material. Try rephrasing, or ask your teacher to upload notes on this topic.";
-const cleanText = (s: string) => s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim();
 
 aiRouter.post("/ask", aiLimiter, async (req, res) => {
   const body = parse(z.object({ subjectId: z.string(), question: z.string().max(500).transform(cleanText).pipe(z.string().min(3)) }), req.body);

@@ -2,7 +2,7 @@ import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { me, requireRole } from "../auth.js";
-import { parse } from "../http.js";
+import { cleanText, parse } from "../http.js";
 import { logger } from "../logger.js";
 import { aiMode, isFallbackError, llmIntent } from "../services/llm.js";
 import { coachOffline, coachWithAgent, newRunState, type CoachResult } from "../services/coach.js";
@@ -25,7 +25,7 @@ type Reply = ({ outOfScope: false } & CoachResult) | { outOfScope: true; reply: 
 
 coachRouter.post("/", coachLimiter, async (req, res) => {
   const { message } = parse(
-    z.object({ message: z.string().max(500).transform((s) => s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim()).pipe(z.string().min(3)) }),
+    z.object({ message: z.string().max(500).transform(cleanText).pipe(z.string().min(3)) }),
     req.body,
   );
   const u = me(req);

@@ -178,8 +178,13 @@ To try the AI features, sign in as the teacher, open **Documents**, upload `samp
 **Seeing what the system is doing (optional).** `npm run obs:up` starts one Grafana container with Tempo, Prometheus and Loki inside (about 1 GB of RAM). Then uncomment `OTEL_EXPORTER_OTLP_ENDPOINT` in `apps/api/.env` and `apps/ml/.env` and restart `npm run dev`. Grafana is at http://localhost:3000; the **EduQuest health** dashboard shows request rate, errors, latency, queue depth, job outcomes, LLM tokens and ML calls. A request is one trace from the API through the queue, the worker, the ML service and the LLM call, and every 500 shows the user a short request ID you can search for in Tempo. Alerts (5xx share, slow responses, queue backlog, failed jobs) are emailed to Mailpit at http://localhost:8025. Error reports go to Sentry once `SENTRY_DSN` (API) or `VITE_SENTRY_DSN` (web) is set; without them Sentry stays off.
 
 ```bash
-npm test                     # API unit tests (Vitest)
+npm test                     # unit tests: API and web (Vitest)
+npm run test:integration     # API over HTTP against a real Postgres (Testcontainers; needs Docker)
+npm run e2e                  # browser tests for every role (Playwright; needs `npm run db:up`)
+npm run test:ml              # ML service tests
+npm run lint
 npm run typecheck
+npm run audit                # production dependency audit; exceptions are dated in security/
 npm run eval:align -w apps/api                                  # alignment eval -> eval/alignment-report.md
 npx tsx apps/api/scripts/measure-cache-threshold.ts             # semantic-cache threshold check
 ```

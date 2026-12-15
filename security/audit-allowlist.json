@@ -1,0 +1,21 @@
+{
+  "_about": "Known high/critical advisories we accept for now. Each entry needs a reason and an expiry date; after `until` the audit fails again and the entry must be re-checked. Read by scripts/audit.mjs.",
+  "packages": {
+    "prisma": {
+      "until": "2027-03-31",
+      "reason": "Comes only from @prisma/config (below). Fixed in Prisma 7, a major rewrite (driver adapters, new generator) planned as its own change."
+    },
+    "@prisma/config": {
+      "until": "2027-03-31",
+      "reason": "Loads prisma.config files when the Prisma CLI runs (generate, migrate). It never sees request data, so the ReDoS and deep-merge issues cannot be reached by users."
+    },
+    "effect": {
+      "until": "2027-03-31",
+      "reason": "Used by @prisma/config only. Same reasoning: CLI-time, no untrusted input."
+    },
+    "deepmerge-ts": {
+      "until": "2027-03-31",
+      "reason": "Used by @prisma/config only. Same reasoning: CLI-time, no untrusted input."
+    }
+  }
+}

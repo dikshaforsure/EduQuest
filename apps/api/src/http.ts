@@ -14,6 +14,13 @@ export const badRequest = (msg: string) => new HttpError(400, msg, "BAD_REQUEST"
 export const forbidden = (msg = "You are not allowed to do this") => new HttpError(403, msg, "FORBIDDEN");
 export const notFound = (what = "Resource") => new HttpError(404, `${what} not found`, "NOT_FOUND");
 
+/**
+ * Removes invisible control characters (keeps tab and newline) from text users type, before it
+ * reaches a prompt, a log or the database. Some prompt-injection tricks hide instructions in them.
+ */
+// eslint-disable-next-line no-control-regex -- matching control characters is the point
+export const cleanText = (s: string) => s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim();
+
 /** Parse and validate input; throws a 400 with a readable message on failure. */
 export function parse<T extends ZodTypeAny>(schema: T, data: unknown): z.infer<T> {
   return schema.parse(data);

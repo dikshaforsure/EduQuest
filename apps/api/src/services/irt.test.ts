@@ -56,7 +56,10 @@ describe("fit2PL", () => {
       );
     }
     const fit = fit2PL(responses);
-    for (const f of fit.items.slice(0, 4)) expect(f.a).toBeGreaterThan(0.8), expect(f.a).toBeLessThan(2.3);
+    for (const f of fit.items.slice(0, 4)) {
+      expect(f.a).toBeGreaterThan(0.8);
+      expect(f.a).toBeLessThan(2.3);
+    }
     expect(fit.items[4].flags).toContain("LOW_DISCRIMINATION");
   });
 
