@@ -158,6 +158,7 @@ model Quiz {
   subjectId   String
   title       String
   createdById String
+  isPractice  Boolean        @default(false) // made by the Study Coach for one student
   createdAt   DateTime       @default(now())
   questions   QuizQuestion[]
 }

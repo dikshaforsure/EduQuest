@@ -24,6 +24,7 @@ const NAV: Record<Me["role"], [string, string][]> = {
   STUDENT: [
     ["/student", "My Assignments"],
     ["/student/progress", "My Progress"],
+    ["/student/coach", "Study Coach"],
     ["/ask", "Ask the Syllabus"],
   ],
 };

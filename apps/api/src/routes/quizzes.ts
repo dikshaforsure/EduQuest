@@ -12,7 +12,7 @@ quizzesRouter.get("/", requireRole("TEACHER", "ADMIN"), async (req, res) => {
   const { subjectId } = z.object({ subjectId: z.string() }).parse(req.query);
   await assertSubjectAccess(me(req), subjectId);
   const quizzes = await prisma.quiz.findMany({
-    where: { schoolId: me(req).schoolId, subjectId },
+    where: { schoolId: me(req).schoolId, subjectId, isPractice: false },
     include: { _count: { select: { questions: true } } },
     orderBy: { createdAt: "desc" },
   });
@@ -53,8 +53,14 @@ async function loadQuiz(id: string, schoolId: string) {
   return quiz;
 }
 
-/** Students may open a quiz only when it is assigned to their class. */
-async function studentAssignment(quizId: string, classId: string | null, assignmentId?: string) {
+/**
+ * Students may open a quiz only when it is assigned to their class, or when it is their own
+ * practice quiz (made for them by the Study Coach). Practice quizzes have no assignment.
+ */
+async function studentAssignment(quiz: { id: string; createdById: string }, student: { id: string; classId: string | null }, assignmentId?: string) {
+  if (quiz.createdById === student.id && !assignmentId) return null;
+  const quizId = quiz.id;
+  const classId = student.classId;
   const a = await prisma.assignment.findFirst({
     where: { quizId, classId: classId ?? "__none__", ...(assignmentId && { id: assignmentId }) },
     orderBy: { createdAt: "desc" },
@@ -67,7 +73,7 @@ quizzesRouter.get("/:id", async (req, res) => {
   const u = me(req);
   const quiz = await loadQuiz(req.params.id, u.schoolId);
   if (u.role === "STUDENT") {
-    await studentAssignment(quiz.id, u.classId);
+    await studentAssignment(quiz, u);
     // Never send answer keys or explanations before submission.
     return res.json({
       id: quiz.id,
@@ -89,7 +95,7 @@ quizzesRouter.post("/:id/attempts", requireRole("STUDENT"), async (req, res) => 
     req.body,
   );
   const quiz = await loadQuiz(req.params.id, u.schoolId);
-  const assignment = await studentAssignment(quiz.id, u.classId, body.assignmentId);
+  const assignment = await studentAssignment(quiz, u, body.assignmentId);
   const byId = new Map(quiz.questions.map(({ question }) => [question.id, question]));
   if (body.answers.length !== byId.size || new Set(body.answers.map((a) => a.questionId)).size !== byId.size) {
     throw badRequest("Answer every question exactly once");
@@ -112,7 +118,7 @@ quizzesRouter.post("/:id/attempts", requireRole("STUDENT"), async (req, res) => 
       data: {
         quizId: quiz.id,
         studentId: u.id,
-        assignmentId: assignment.id,
+        assignmentId: assignment?.id ?? null,
         score,
         total: graded.length,
         answers: {
@@ -146,11 +152,13 @@ quizzesRouter.post("/:id/attempts", requireRole("STUDENT"), async (req, res) => 
         update: { pKnown: p, attempts: n },
       });
     }
-    await tx.assignmentCompletion.upsert({
-      where: { assignmentId_studentId: { assignmentId: assignment.id, studentId: u.id } },
-      create: { assignmentId: assignment.id, studentId: u.id },
-      update: {},
-    });
+    if (assignment) {
+      await tx.assignmentCompletion.upsert({
+        where: { assignmentId_studentId: { assignmentId: assignment.id, studentId: u.id } },
+        create: { assignmentId: assignment.id, studentId: u.id },
+        update: {},
+      });
+    }
     return { ...attempt, counted: firstAttempt };
   });
   res.status(201).json({ attemptId: attempt.id, score, total: graded.length, countedForMastery: attempt.counted });

@@ -17,6 +17,7 @@ import { TeacherAssignments } from "./pages/teacher/Assignments";
 import { TeacherInsights } from "./pages/teacher/Insights";
 import { TeacherQuality } from "./pages/teacher/Quality";
 import { AdminTraces } from "./pages/admin/Traces";
+import { StudentCoach } from "./pages/student/Coach";
 import { StudentHome } from "./pages/student/Home";
 import { StudentQuiz } from "./pages/student/Quiz";
 import { StudentResult } from "./pages/student/Result";
@@ -65,6 +66,7 @@ export function App() {
       <Route path="/student/quiz/:quizId" element={S(<StudentQuiz />)} />
       <Route path="/student/results/:attemptId" element={S(<StudentResult />)} />
       <Route path="/student/progress" element={S(<StudentProgress />)} />
+      <Route path="/student/coach" element={S(<StudentCoach />)} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

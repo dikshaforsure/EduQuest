@@ -1,0 +1,54 @@
+import { Router } from "express";
+import rateLimit from "express-rate-limit";
+import { z } from "zod";
+import { me, requireRole } from "../auth.js";
+import { parse } from "../http.js";
+import { logger } from "../logger.js";
+import { aiMode, isFallbackError, llmIntent } from "../services/llm.js";
+import { coachOffline, coachWithAgent, newRunState, type CoachResult } from "../services/coach.js";
+import { withTrace } from "../services/trace.js";
+
+export const coachRouter = Router();
+coachRouter.use(requireRole("STUDENT"));
+
+// A coach run is up to 5 model calls, so it gets a tighter limit than single-shot AI features.
+const coachLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 10,
+  keyGenerator: (req) => req.user!.id,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { code: "RATE_LIMITED", message: "Too many coach requests. Please wait a few minutes." } },
+});
+
+type Reply = ({ outOfScope: false } & CoachResult) | { outOfScope: true; reply: string; mode: string };
+
+coachRouter.post("/", coachLimiter, async (req, res) => {
+  const { message } = parse(
+    z.object({ message: z.string().max(500).transform((s) => s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim()).pipe(z.string().min(3)) }),
+    req.body,
+  );
+  const u = me(req);
+  const { result, traceId } = await withTrace(
+    { schoolId: u.schoolId, userId: u.id },
+    { feature: "coach", input: message },
+    async (): Promise<Reply> => {
+      const st = await newRunState(u);
+      if (aiMode() !== "offline") {
+        try {
+          const intent = await llmIntent({ schoolId: u.schoolId, userId: u.id }, message);
+          if (!intent.inScope) {
+            return { outOfScope: true, reply: intent.reply || "I can help you plan revision and practise for your school subjects.", mode: aiMode() };
+          }
+          return { outOfScope: false, ...(await coachWithAgent(st, message)) };
+        } catch (err) {
+          if (!isFallbackError(err)) throw err;
+          logger.warn({ code: (err as { code?: string }).code }, "coach falling back to offline planner");
+        }
+      }
+      return { outOfScope: false, ...(await coachOffline(st, message)) };
+    },
+    (r) => ({ mode: r.mode, output: r.outOfScope ? r.reply : `${r.plan.summary}\n${r.plan.days.map((d) => `${d.day}: ${d.focus}`).join("\n")}` }),
+  );
+  res.json({ ...result, traceId });
+});

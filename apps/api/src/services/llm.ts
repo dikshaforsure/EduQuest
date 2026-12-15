@@ -274,3 +274,23 @@ export async function llmQuestions(
   });
   return { questions: data.questions.map((q) => ({ ...q, sourceIndex: q.sourceId - 1 })), provider };
 }
+
+const IntentSchema = z.object({
+  inScope: z.boolean().describe("true if the student wants help studying, revising or preparing for a test in a school subject"),
+  reply: z.string().describe("if not in scope, one friendly sentence saying what the coach can help with; otherwise empty"),
+});
+
+/** Cheap gate before the agent runs: off-topic requests never start the expensive tool loop. */
+export async function llmIntent(ctx: Ctx, message: string) {
+  const { data } = await generate(ctx, {
+    feature: "coach_intent",
+    schema: IntentSchema,
+    maxTokens: 300,
+    effort: "low",
+    tier: "fast",
+    promptVersion: PROMPT_VERSIONS.coach_intent,
+    system: `${SAFETY}\nYou check whether a student's message is a request for study help (revision, test preparation, practice, understanding a school topic). Greetings with a study request count. Anything else is out of scope.`,
+    user: `Student message: ${message}`,
+  });
+  return data;
+}

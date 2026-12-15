@@ -19,6 +19,7 @@ import { documentsRouter } from "./routes/documents.js";
 import { aiRouter } from "./routes/ai.js";
 import { masteryRouter } from "./routes/mastery.js";
 import { analyticsRouter } from "./routes/analytics.js";
+import { coachRouter } from "./routes/coach.js";
 
 export function createApp() {
   const app = express();
@@ -61,6 +62,7 @@ export function createApp() {
   app.use("/api/ai", aiRouter);
   app.use("/api/mastery", masteryRouter);
   app.use("/api/analytics", analyticsRouter);
+  app.use("/api/coach", coachRouter);
 
   app.use("/api", (_req, res) => res.status(404).json({ error: { code: "NOT_FOUND", message: "No such endpoint" } }));
 

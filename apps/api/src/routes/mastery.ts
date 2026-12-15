@@ -4,6 +4,7 @@ import { prisma } from "../db.js";
 import { me, requireRole } from "../auth.js";
 import { assertSubjectAccess } from "../scope.js";
 import { MASTERED, pCorrect } from "../services/bkt.js";
+import { gamesForChapter } from "../services/recommend.js";
 
 export const masteryRouter = Router();
 
@@ -18,18 +19,8 @@ masteryRouter.get("/me", requireRole("STUDENT"), async (req, res) => {
   let recommendation = null;
   if (weakest && cls) {
     const subject = subjects.find((s) => s.id === weakest.subjectId);
-    const games = await prisma.game.findMany({
-      where: {
-        OR: [{ schoolId: null }, { schoolId: u.schoolId }],
-        grade: cls.grade,
-        subject: { equals: subject?.name ?? "", mode: "insensitive" },
-      },
-    });
-    // Match on 4-letter stems so "acids" finds "Acidic"; pick the game sharing the most stems.
-    const stems = weakest.chapter.toLowerCase().split(/\W+/).filter((w) => w.length > 3).map((w) => w.slice(0, 4));
-    const hits = (g: (typeof games)[number]) => stems.filter((s) => `${g.title} ${g.chapter}`.toLowerCase().includes(s)).length;
-    const best = [...games].sort((a, b) => hits(b) - hits(a))[0];
-    const game = best && hits(best) > 0 ? best : null;
+    const [best] = await gamesForChapter({ schoolId: u.schoolId, grade: cls.grade, subjectName: subject?.name ?? "", chapter: weakest.chapter, limit: 1 });
+    const game = best ?? null;
     recommendation = {
       subjectName: subject?.name,
       chapter: weakest.chapter,
