@@ -1,0 +1,68 @@
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { api } from "../api";
+import type { Me } from "../types";
+import { homeFor } from "../auth";
+import { Button, ErrorText, Field, Input } from "../components/ui";
+
+export function AuthShell({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-indigo-50 to-sky-50 p-4">
+      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg">
+        <div className="mb-1 text-2xl font-bold text-indigo-700">EduQuest</div>
+        <p className="mb-6 text-sm text-slate-500">Curriculum-aligned learning games and AI for CBSE and Tamil Nadu Board schools</p>
+        <h1 className="mb-4 text-lg font-semibold">{title}</h1>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function Login() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api.post("/auth/login", { email, password });
+      const me = await api.get<Me>("/auth/me");
+      qc.setQueryData(["me"], me);
+      navigate(homeFor(me.role));
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthShell title="Sign in">
+      <form onSubmit={submit} className="space-y-4">
+        <Field label="Email">
+          <Input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </Field>
+        <Field label="Password">
+          <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        </Field>
+        <ErrorText error={error} />
+        <Button type="submit" disabled={busy} className="w-full">
+          {busy ? "Signing in…" : "Sign in"}
+        </Button>
+      </form>
+      <p className="mt-6 text-center text-sm text-slate-500">
+        New school?{" "}
+        <Link to="/register" className="font-medium text-indigo-600 hover:underline">
+          Register your school
+        </Link>
+      </p>
+    </AuthShell>
+  );
+}

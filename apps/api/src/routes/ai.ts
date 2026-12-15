@@ -24,6 +24,7 @@ const aiLimiter = rateLimit({
   message: { error: { code: "RATE_LIMITED", message: "Too many AI requests. Please wait a few minutes." } },
 });
 
+const NOT_FOUND = "I couldn't find this in your class material. Try rephrasing, or ask your teacher to upload notes on this topic.";
 const cleanText = (s: string) => s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim();
 const isUnavailable = (e: unknown) => e instanceof HttpError && e.code === "AI_UNAVAILABLE";
 
@@ -37,7 +38,7 @@ aiRouter.post("/ask", aiLimiter, async (req, res) => {
   const cite = (cs: RetrievedChunk[]) => cs.map((c) => ({ chunkId: c.id, documentTitle: c.documentTitle, page: c.page }));
   if (!relevant.length) {
     const out: AskResponse = {
-      answer: "I couldn't find this in your class material. Try rephrasing, or ask your teacher to upload notes on this topic.",
+      answer: NOT_FOUND,
       grounded: false,
       citations: [],
       mode: aiMode(),
@@ -58,7 +59,9 @@ aiRouter.post("/ask", aiLimiter, async (req, res) => {
     }
   }
   const r = extractiveAnswer(body.question, relevant);
-  const out: AskResponse = { answer: r.answer, grounded: true, citations: cite(r.used.map((i) => relevant[i])), mode: "offline" };
+  const out: AskResponse = r
+    ? { answer: r.answer, grounded: true, citations: cite(r.used.map((i) => relevant[i])), mode: "offline" }
+    : { answer: NOT_FOUND, grounded: false, citations: [], mode: "offline" };
   res.json(out);
 });
 

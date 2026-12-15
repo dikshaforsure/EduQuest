@@ -25,9 +25,11 @@ masteryRouter.get("/me", requireRole("STUDENT"), async (req, res) => {
         subject: { equals: subject?.name ?? "", mode: "insensitive" },
       },
     });
-    const words = weakest.chapter.toLowerCase().split(/\W+/).filter((w) => w.length > 3);
-    const game =
-      games.find((g) => words.some((w) => `${g.title} ${g.chapter}`.toLowerCase().includes(w))) ?? games[0] ?? null;
+    // Match on 4-letter stems so "acids" finds "Acidic"; pick the game sharing the most stems.
+    const stems = weakest.chapter.toLowerCase().split(/\W+/).filter((w) => w.length > 3).map((w) => w.slice(0, 4));
+    const hits = (g: (typeof games)[number]) => stems.filter((s) => `${g.title} ${g.chapter}`.toLowerCase().includes(s)).length;
+    const best = [...games].sort((a, b) => hits(b) - hits(a))[0];
+    const game = best && hits(best) > 0 ? best : null;
     recommendation = {
       subjectName: subject?.name,
       chapter: weakest.chapter,

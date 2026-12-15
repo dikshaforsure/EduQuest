@@ -12,8 +12,12 @@ export interface RetrievedChunk {
 }
 
 /**
- * Below this similarity we treat the material as "not about this question" and do not call the LLM.
- * e5 models score unrelated text around 0.75-0.8, so the bar sits above that. Tuned on sample PDFs.
+ * First relevance gate: below this cosine similarity we skip the LLM entirely.
+ * Measured on samples/acids-bases-notes.pdf with multilingual-e5-small:
+ *   on-topic English 0.81-0.88, Tamil on-topic 0.82, unrelated 0.70-0.79,
+ *   same-subject but not in the notes ("photosynthesis") 0.83.
+ * So this gate filters clearly unrelated questions; the second gate is Claude's
+ * "answerable" flag (or word overlap in offline mode).
  */
 export const MIN_RELEVANCE = 0.8;
 

@@ -1,0 +1,59 @@
+export type { Me, AskResponse, Citation, Role, Board, DocType } from "@eduquest/shared";
+
+export interface ClassRow {
+  id: string;
+  name: string;
+  grade: number;
+  board: "CBSE" | "TN";
+  _count?: { students: number; subjects: number };
+}
+
+export interface Subject {
+  id: string;
+  name: string;
+  classId: string;
+  class: ClassRow;
+}
+
+export interface Game {
+  id: string;
+  schoolId: string | null;
+  board: "CBSE" | "TN";
+  grade: number;
+  subject: string;
+  chapter: string;
+  title: string;
+  embedUrl: string;
+  sourceUrl: string | null;
+}
+
+export interface Question {
+  id: string;
+  subjectId: string;
+  chapter: string;
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  status: "DRAFT" | "APPROVED" | "REJECTED";
+  origin: "MANUAL" | "AI";
+  sourceChunkIds: string[];
+}
+
+export interface Quiz {
+  id: string;
+  title: string;
+  subjectId: string;
+  _count: { questions: number };
+}
+
+export interface DocumentRow {
+  id: string;
+  title: string;
+  type: string;
+  status: "PROCESSING" | "READY" | "FAILED";
+  error: string | null;
+  pages: number;
+  createdAt: string;
+  _count: { chunks: number };
+}
