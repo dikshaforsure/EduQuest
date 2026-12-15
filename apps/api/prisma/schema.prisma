@@ -232,10 +232,11 @@ model Document {
   subjectId    String
   title        String
   type         DocType
-  filePath     String
+  fileKey      String    @map("filePath") // storage key (Phase 2.4); older rows hold a local path
   status       DocStatus @default(PROCESSING)
   error        String?
   pages        Int       @default(0)
+  ocrPages     Int       @default(0) // pages read with OCR because they had no text layer
   uploadedById String
   createdAt    DateTime  @default(now())
   chunks       Chunk[]

@@ -1,10 +1,13 @@
 {
   "name": "eduquest",
   "private": true,
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "db:up": "docker compose up -d db",
-    "dev": "concurrently -n api,web,ml -c blue,green,magenta \"npm run dev -w apps/api\" \"npm run dev -w apps/web\" \"npm run dev:ml\"",
+    "db:up": "docker compose up -d db redis s3",
+    "dev": "concurrently -n api,worker,web,ml -c blue,cyan,green,magenta \"npm run dev -w apps/api\" \"npm run worker -w apps/api\" \"npm run dev -w apps/web\" \"npm run dev:ml\"",
     "dev:ml": "uv run --project apps/ml uvicorn eduquest_ml.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir apps/ml/src --app-dir apps/ml/src",
     "test:ml": "uv run --project apps/ml --group train pytest apps/ml/tests -q",
     "build": "npm run build -w apps/api && npm run build -w apps/web",

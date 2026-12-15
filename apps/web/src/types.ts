@@ -70,6 +70,7 @@ export interface DocumentRow {
   status: "PROCESSING" | "READY" | "FAILED";
   error: string | null;
   pages: number;
+  ocrPages: number;
   createdAt: string;
   _count: { chunks: number };
 }

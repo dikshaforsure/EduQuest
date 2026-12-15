@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "eduquest-local",
+      "credentials": [{ "accessKey": "eduquest", "secretKey": "eduquest-local-only-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

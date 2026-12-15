@@ -24,7 +24,19 @@ const schema = z.object({
   ML_SERVICE_TOKEN: z.string().optional(),
   // Predictions are a nice-to-have on a page load, so the API waits briefly and then falls back.
   ML_TIMEOUT_MS: z.coerce.number().int().positive().default(800),
+  // Files: with S3_BUCKET set they go to any S3-compatible store (MinIO locally, R2/S3 in production);
+  // without it, to UPLOAD_DIR on local disk as in Phase 0.
   UPLOAD_DIR: z.string().default("./uploads"),
+  S3_ENDPOINT: z.string().url().optional(),
+  S3_REGION: z.string().default("us-east-1"),
+  S3_BUCKET: z.string().optional(),
+  S3_ACCESS_KEY: z.string().optional(),
+  S3_SECRET_KEY: z.string().optional(),
+  // Background jobs (document ingestion, reports) go through BullMQ on this Redis. Unset = run in the API process.
+  REDIS_URL: z.string().url().optional(),
+  // Tesseract languages for scanned pages, and the most pages OCR'd per document (OCR is slow).
+  OCR_LANGS: z.string().default("eng+tam"),
+  OCR_MAX_PAGES: z.coerce.number().int().nonnegative().default(40),
   NODE_ENV: z.string().default("development"),
 });
 

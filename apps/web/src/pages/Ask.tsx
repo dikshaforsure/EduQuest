@@ -49,7 +49,13 @@ export function Ask() {
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {r.citations.map((c) => (
                 <Badge key={c.chunkId} tone="indigo">
-                  📄 {c.documentTitle}, p.{c.page}
+                  {c.documentId ? (
+                    <a href={`/api/documents/${c.documentId}/file#page=${c.page}`} target="_blank" rel="noreferrer" className="hover:underline">
+                      📄 {c.documentTitle}, p.{c.page}
+                    </a>
+                  ) : (
+                    <>📄 {c.documentTitle}, p.{c.page}</>
+                  )}
                 </Badge>
               ))}
               <span className="ml-auto text-xs text-slate-400">

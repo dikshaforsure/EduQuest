@@ -23,6 +23,8 @@ export type AiMode = "claude" | "gemini" | "offline";
 
 export interface Citation {
   chunkId: string;
+  /** Opens the PDF at this page. Missing on answers cached before Phase 2.4. */
+  documentId?: string;
   documentTitle: string;
   page: number;
 }

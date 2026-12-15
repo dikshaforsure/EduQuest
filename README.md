@@ -153,16 +153,16 @@ flowchart LR
 
 ## Run it locally
 
-Prerequisites: Node 22+, Docker.
+Prerequisites: Node 22+, Docker, and [uv](https://docs.astral.sh/uv/) for the Python ML service.
 
 ```bash
 npm install
-npm run db:up                                  # Postgres + pgvector on port 55492
+npm run db:up                                  # Postgres + pgvector (55492), Redis (6379), S3 store (8333)
 cp apps/api/.env.example apps/api/.env         # then set JWT_SECRET (32+ chars)
 npm run db:deploy -w apps/api                  # apply migrations
 npm run db:seed -w apps/api                    # 18 ChemAmaze games + demo school
 npm run db:align -w apps/api                   # learning outcomes + align existing content
-npm run dev                                    # API :4000, web :5173
+npm run dev                                    # API :4000, job worker, web :5173, ML service :8000
 ```
 
 Open http://localhost:5173. The seeded demo accounts all use the password `Demo@12345`:
@@ -173,7 +173,7 @@ Open http://localhost:5173. The seeded demo accounts all use the password `Demo@
 | Teacher (Science, 7-A) | teacher@demo.school |
 | Students (7-A) | arjun@ / priya@ / karthik@demo.school |
 
-To try the AI features, sign in as the teacher, open **Documents**, upload `samples/acids-bases-notes.pdf`, then use **AI Copilot** and **Ask the Syllabus**. The first upload downloads the embedding model (~120 MB, once). Set `ANTHROPIC_API_KEY` (primary) and/or `GEMINI_API_KEY` (secondary, free key from Google AI Studio) in `apps/api/.env`; with neither, the offline engine is used. The API logs the active chain at startup.
+To try the AI features, sign in as the teacher, open **Documents**, upload `samples/acids-bases-notes.pdf`, then use **AI Copilot** and **Ask the Syllabus**. The first upload downloads the embedding model (~120 MB, once). Uploads are processed by the job worker; scanned pages, in English or Tamil, are read with OCR. To try that, `npm run ocr:sample -w apps/api` writes `scanned-english.pdf` and `scanned-tamil.pdf` to upload. Set `ANTHROPIC_API_KEY` (primary) and/or `GEMINI_API_KEY` (secondary, free key from Google AI Studio) in `apps/api/.env`; with neither, the offline engine is used. The API logs the active chain at startup.
 
 ```bash
 npm test                     # API unit tests (Vitest)
@@ -192,6 +192,8 @@ docker run -p 4000:4000 -e DATABASE_URL=... -e JWT_SECRET=... -e ANTHROPIC_API_K
 ```
 
 This works with any Postgres that has pgvector (Neon, Supabase, RDS) and any container host (Render, Railway, Fly, ECS).
+
+For background jobs, add `REDIS_URL` and run the same image a second time as the worker (`npm run start:worker -w apps/api`). For file storage, set `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY` and `S3_SECRET_KEY` for R2 or S3. Without them the API runs jobs itself and keeps files on local disk.
 
 ## Project structure
 

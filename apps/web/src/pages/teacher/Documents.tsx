@@ -58,7 +58,7 @@ export function TeacherDocuments() {
             upload.mutate();
           }}
         >
-          <Field label="PDF file" hint="Text PDFs up to 15 MB. Scanned images are not supported yet.">
+          <Field label="PDF file" hint="Up to 15 MB. Scanned pages (English or Tamil) are read with OCR, which takes longer.">
             <input ref={fileRef} type="file" accept="application/pdf" className="text-sm" required />
           </Field>
           <Field label="Title">
@@ -93,8 +93,9 @@ export function TeacherDocuments() {
                   <div className="text-xs text-slate-500">
                     {TYPES[d.type]} · {new Date(d.createdAt).toLocaleString()}
                     {d.status === "READY" && ` · ${d.pages} pages, ${d._count.chunks} passages indexed`}
+                    {d.status === "READY" && d.ocrPages > 0 && ` · ${d.ocrPages} read from scans (OCR), so check spellings`}
                   </div>
-                  {d.error && <div className="mt-1 text-xs text-rose-600">{d.error}</div>}
+                  {d.error && <div className={`mt-1 text-xs ${d.status === "FAILED" ? "text-rose-600" : "text-amber-700"}`}>{d.error}</div>}
                 </div>
                 <Badge tone={d.status === "READY" ? "green" : d.status === "FAILED" ? "rose" : "amber"}>
                   {d.status === "PROCESSING" ? "Processing…" : d.status === "READY" ? "Ready" : "Failed"}
@@ -104,6 +105,9 @@ export function TeacherDocuments() {
                     Retry
                   </Button>
                 )}
+                <a href={`/api/documents/${d.id}/file`} target="_blank" rel="noreferrer" className="text-sm font-medium text-indigo-600 hover:underline">
+                  Open
+                </a>
                 <Button variant="ghost" onClick={() => confirm(`Delete ${d.title}?`) && del.mutate(d.id)}>
                   Delete
                 </Button>

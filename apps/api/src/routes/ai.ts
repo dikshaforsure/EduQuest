@@ -54,7 +54,7 @@ async function answer(schoolId: string, userId: string, subjectId: string, quest
 
   const chunks = await retrieve({ schoolId, subjectId, query: question, vector, k: 5 });
   const relevant = chunks.filter((c) => c.score >= MIN_RELEVANCE);
-  const cite = (cs: RetrievedChunk[]) => cs.map((c) => ({ chunkId: c.id, documentTitle: c.documentTitle, page: c.page }));
+  const cite = (cs: RetrievedChunk[]) => cs.map((c) => ({ chunkId: c.id, documentId: c.documentId, documentTitle: c.documentTitle, page: c.page }));
   if (!relevant.length) return { answer: NOT_FOUND, grounded: false, citations: [], mode: aiMode() };
 
   if (aiMode() !== "offline") {
