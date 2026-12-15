@@ -12,7 +12,9 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx --env-file=.env prisma/seed.ts",
-    "db:simulate": "tsx --env-file=.env prisma/simulate-class.ts"
+    "db:simulate": "tsx --env-file=.env prisma/simulate-class.ts",
+    "db:align": "tsx --env-file=.env prisma/align.ts",
+    "eval:align": "tsx scripts/eval-alignment.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "latest",

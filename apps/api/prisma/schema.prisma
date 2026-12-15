@@ -317,3 +317,29 @@ model AnswerCache {
 
   @@index([schoolId, subjectId])
 }
+
+/// Curriculum learning outcome on one board (prisma/learning-outcomes.json).
+model LearningOutcome {
+  id         String           @id
+  board      Board
+  grade      Int
+  subject    String
+  chapter    String?
+  topic      String
+  descriptor String
+  alignments ContentOutcome[]
+}
+
+/// Top outcomes per board for a game, question or document chunk (Phase 1.1 alignment model).
+model ContentOutcome {
+  contentType String // GAME | QUESTION | CHUNK
+  contentId   String
+  outcomeId   String
+  outcome     LearningOutcome @relation(fields: [outcomeId], references: [id], onDelete: Cascade)
+  board       Board
+  rank        Int
+  score       Float
+
+  @@id([contentType, contentId, outcomeId])
+  @@index([contentType, board, rank])
+}

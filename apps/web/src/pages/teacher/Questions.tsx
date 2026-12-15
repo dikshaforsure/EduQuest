@@ -1,3 +1,4 @@
+import { OutcomeTags } from "../../components/OutcomeTags";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, qs } from "../../api";
@@ -102,6 +103,7 @@ export function TeacherQuestions() {
                         <input type="checkbox" checked={picked.includes(q.id)} onChange={() => toggle(q.id)} />
                         <div className="flex-1 text-sm">
                           <div className="font-medium">{q.prompt}</div>
+                          <OutcomeTags tags={q.outcomes} />
                           <div className="text-slate-500">Answer: {q.options[q.correctIndex]}</div>
                         </div>
                         {q.irtB !== null && q.irtN >= 20 && (

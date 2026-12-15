@@ -13,6 +13,7 @@ import { aiMode, isFallbackError, llmAnswer, llmQuestions, tokensToday, type AiM
 import { cachedAnswer, storeAnswer } from "../services/answer-cache.js";
 import { withTrace } from "../services/trace.js";
 import { difficultyBand } from "../services/irt.js";
+import { alignInBackground } from "../services/align.js";
 
 const BAND_CENTRE = { easy: -1.25, medium: 0, hard: 1.25 } as const;
 import { clozeQuestions, extractiveAnswer, type DraftQuestion } from "../services/offline.js";
@@ -180,7 +181,8 @@ aiRouter.post("/generate-questions", requireRole("TEACHER"), aiLimiter, async (r
       createdById: u.id,
     });
   }
-  await prisma.question.createMany({ data: valid });
+  const created = await prisma.question.createManyAndReturn({ data: valid, select: { id: true, chapter: true, prompt: true } });
+  alignInBackground(created.map((q) => ({ type: "QUESTION" as const, id: q.id, text: `${q.chapter}. ${q.prompt}`, subject: subject.name })));
   res.status(201).json({ created: valid.length, rejected, mode, calibratedExamples: examples.length, traceId });
 });
 

@@ -1,3 +1,4 @@
+import { OutcomeTags } from "../../components/OutcomeTags";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, qs } from "../../api";
@@ -112,7 +113,9 @@ export function TeacherGames() {
                     <Badge>Class {g.grade}</Badge>
                     <Badge>{g.subject}</Badge>
                     {g.schoolId === null && <Badge tone="green">ChemAmaze</Badge>}
+                    {g.crossBoard && <Badge tone="amber">Fits your board too</Badge>}
                   </div>
+                  <OutcomeTags tags={g.outcomes} />
                 </div>
                 <Button variant="secondary" onClick={() => setPreview(preview === g.id ? null : g.id)}>
                   {preview === g.id ? "Close" : "Preview"}

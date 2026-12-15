@@ -1,0 +1,55 @@
+id,subject,text,cbse_gold,tn_gold,labeled_by
+s01,Science,Blue litmus paper turns red when dipped in lemon juice.,CBSE-SCI-7-02-a,TN-SCI-8-ACID-a,claude-draft
+s02,Science,Which household substance can be used to treat an ant sting and why?,CBSE-SCI-7-02-c,TN-SCI-8-ACID-b,claude-draft
+s03,Science,Farmers add slaked lime when the soil becomes too acidic.,CBSE-SCI-7-02-c,TN-SCI-8-ACID-b,claude-draft
+s04,Science,Turmeric paste turns red when soap water is poured on it.,CBSE-SCI-7-02-a,TN-SCI-8-ACID-a,claude-draft
+s05,Science,Vinegar tastes sour while baking soda solution feels soapy.,CBSE-SCI-7-02-b,TN-SCI-8-ACID-a,claude-draft
+s06,Science,Draw a circuit with a cell a switch and a bulb and show when the bulb glows.,CBSE-SCI-7-03-a,TN-SCI-7-ELEC-a,claude-draft
+s07,Science,Is a steel spoon or a plastic ruler a better conductor of electricity?,CBSE-SCI-7-03-b,TN-SCI-7-ELEC-a,claude-draft
+s08,Science,Why does the bulb not glow when the switch is open?,CBSE-SCI-7-03-a,TN-SCI-7-ELEC-a,claude-draft
+s09,Science,Curd is formed from milk because of bacteria.,CBSE-SCI-8-02-b,TN-SCI-8-MICRO-a,claude-draft
+s10,Science,Yeast makes bread dough rise by fermentation.,CBSE-SCI-8-02-b,TN-SCI-8-MICRO-a,claude-draft
+s11,Science,Name one disease caused by a virus and one caused by a protozoan.,CBSE-SCI-8-02-a;CBSE-SCI-8-03-a,TN-SCI-8-MICRO-a;TN-SCI-8-HEALTH-a,claude-draft
+s12,Science,How does a vaccine protect us from measles?,CBSE-SCI-8-03-a,TN-SCI-8-HEALTH-a,claude-draft
+s13,Science,Why should antibiotics not be taken for a common cold?,CBSE-SCI-8-03-b,TN-SCI-8-HEALTH-a,claude-draft
+s14,Science,Which nutrient do rice and potatoes mainly give us?,CBSE-SCI-6-03-a,TN-SCI-6-HEALTH-a,claude-draft
+s15,Science,Iodine solution turns blue-black on a slice of potato.,CBSE-SCI-6-03-b,TN-SCI-6-HEALTH-a,claude-draft
+s16,Science,Lack of vitamin C causes bleeding gums.,CBSE-SCI-6-03-b,TN-SCI-6-HEALTH-a,claude-draft
+s17,Science,Grass has fibrous roots and parallel venation in its leaves.,CBSE-SCI-6-02-a,TN-SCI-6-PLANT-a,claude-draft
+s18,Science,How is a camel suited to living in the desert?,CBSE-SCI-6-02-b,TN-SCI-6-ANIMAL-a,claude-draft
+s19,Science,A freely hanging bar magnet always points north and south.,CBSE-SCI-6-04-a,TN-SCI-6-MAG-a,claude-draft
+s20,Science,Why do we need standard units to measure length?,CBSE-SCI-6-05-a,TN-SCI-6-MEAS-a,claude-draft
+s21,Science,The pendulum of a clock shows periodic motion.,CBSE-SCI-6-05-a,TN-SCI-6-FORCE-a,claude-draft
+s22,Science,Green leaves make food using sunlight and carbon dioxide.,CBSE-SCI-7-06-a,TN-SCI-7-PLANT-a,claude-draft
+s23,Science,Iron gate rusting is a chemical change but melting ice is a physical change.,CBSE-SCI-7-05-a;CBSE-SCI-7-04-a,TN-SCI-7-MATTER-a,claude-draft
+s24,Science,Metals can be beaten into thin sheets and drawn into wires.,CBSE-SCI-7-04-a,TN-SCI-7-METAL-a,claude-draft
+s25,Science,An electric heater warms the room because current produces heat.,CBSE-SCI-8-04-a,TN-SCI-8-ELEC-a,claude-draft
+s26,Science,A sharp knife cuts better because it puts more pressure on a small area.,CBSE-SCI-8-05-a,TN-SCI-8-FORCE-a,claude-draft
+s27,Science,Particles in a gas are far apart and move freely.,CBSE-SCI-8-06-a,TN-SCI-8-MATTER-a,claude-draft
+s28,Science,Plan a fair test to check whether salt dissolves faster in hot water.,CBSE-SCI-8-01-a,TN-SCI-7-SCI-a;TN-SCI-6-SCI-a,claude-draft
+s29,Science,We looked at onion peel cells under a microscope.,CBSE-SCI-8-02-a,TN-SCI-8-CELL-a,claude-draft
+s30,Science,Scientists changed their ideas about the solar system as new evidence came in.,CBSE-SCI-7-01-a,TN-SCI-7-SCI-a,claude-draft
+m01,Mathematics,"Find the next number in 1, 3, 6, 10, 15.",CBSE-MATH-6-01-a;CBSE-MATH-6-01-b,TN-MATH-6-ALG-a;TN-MATH-6-INFO-a,claude-draft
+m02,Mathematics,How many matchsticks are needed for 10 squares in a row?,CBSE-MATH-6-01-b,TN-MATH-6-ALG-a,claude-draft
+m03,Mathematics,Use a protractor to measure the angle and say whether it is acute or obtuse.,CBSE-MATH-6-02-b,TN-MATH-6-GEO-a,claude-draft
+m04,Mathematics,How many line segments can be drawn through two points?,CBSE-MATH-6-02-a,TN-MATH-6-GEO-a,claude-draft
+m05,Mathematics,Is 121 a palindrome? Find the sum of its digits.,CBSE-MATH-6-03-a,TN-MATH-6-INFO-a,claude-draft
+m06,Mathematics,Is 91 a prime number? List its factors.,CBSE-MATH-6-04-a,TN-MATH-6-FACT-a,claude-draft
+m07,Mathematics,A rectangular garden is 12 m long and 8 m wide. Find the fencing needed.,CBSE-MATH-6-05-a,TN-MATH-6-PER-a,claude-draft
+m08,Mathematics,Write 2 crore 5 lakh in figures and in the international system.,CBSE-MATH-7-01-a,TN-MATH-6-NUM-a;TN-MATH-7-EST-a,claude-draft
+m09,Mathematics,Round the population of Chennai to the nearest lakh.,CBSE-MATH-7-01-b,TN-MATH-7-EST-a;TN-MATH-6-NUM-a,claude-draft
+m10,Mathematics,Evaluate 18 - (6 + 4) x 2 using brackets correctly.,CBSE-MATH-7-02-a,TN-MATH-7-NUM-b,claude-draft
+m11,Mathematics,Without calculating fully say which is larger: 25 x 13 or 25 x 12 + 25.,CBSE-MATH-7-02-a,TN-MATH-7-NUM-b,claude-draft
+m12,Mathematics,Mark 0.7 and 0.75 on a number line. Which is larger?,CBSE-MATH-7-03-a,TN-MATH-7-NUM-a,claude-draft
+m13,Mathematics,Convert 345 cm into metres.,CBSE-MATH-7-03-a,TN-MATH-7-NUM-a;TN-MATH-6-NUM-a,claude-draft
+m14,Mathematics,If a pencil costs x rupees write the cost of 5 pencils.,CBSE-MATH-7-04-a,TN-MATH-7-ALG-a;TN-MATH-6-ALG-a,claude-draft
+m15,Mathematics,Find the corresponding angles when a transversal cuts two parallel lines.,CBSE-MATH-7-05-a,TN-MATH-7-GEO-a,claude-draft
+m16,Mathematics,Find the square root of 1764 by prime factorisation.,CBSE-MATH-8-01-a,TN-MATH-8-SQ-a,claude-draft
+m17,Mathematics,Is 216 a perfect cube? Find its cube root.,CBSE-MATH-8-01-b,TN-MATH-8-SQ-b,claude-draft
+m18,Mathematics,Simplify 2 to the power 5 times 2 to the power 3.,CBSE-MATH-8-02-a,TN-MATH-8-EXP-a,claude-draft
+m19,Mathematics,Write the distance from the Earth to the Sun 150000000 km in standard form.,CBSE-MATH-8-02-b,TN-MATH-8-EXP-a,claude-draft
+m20,Mathematics,How did the Romans write the number 49?,CBSE-MATH-8-03-a,TN-MATH-8-HIST-a,claude-draft
+m21,Mathematics,The diagonals of a rhombus bisect each other at right angles.,CBSE-MATH-8-04-a,TN-MATH-8-GEO-a,claude-draft
+m22,Mathematics,If 6 notebooks cost 90 rupees what do 10 notebooks cost?,CBSE-MATH-8-05-a,TN-MATH-8-PROP-a,claude-draft
+m23,Mathematics,Add 2/3 and 1/6.,CBSE-MATH-6-06-a,TN-MATH-6-FRAC-a,claude-draft
+m24,Mathematics,What fraction of a 2 metre ribbon is 3/4 of half of it?,CBSE-MATH-7-06-a,TN-MATH-6-FRAC-a,claude-draft

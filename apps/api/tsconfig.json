@@ -6,5 +6,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "prisma/seed.ts", "prisma/simulate-class.ts"]
+  "include": ["src", "prisma/seed.ts", "prisma/simulate-class.ts", "prisma/align.ts", "scripts"]
 }

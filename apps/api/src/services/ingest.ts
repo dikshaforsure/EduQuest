@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { prisma } from "../db.js";
 import { logger } from "../logger.js";
 import { chunkPages } from "./chunk.js";
+import { alignInBackground } from "./align.js";
 import { embed, toVectorLiteral } from "./embeddings.js";
 import { extractPdfText } from "./pdf.js";
 
@@ -30,6 +31,8 @@ export async function ingestDocument(documentId: string) {
       await tx.answerCache.deleteMany({ where: { subjectId: doc.subjectId } });
     }, { timeout: 120_000 });
     logger.info({ documentId, pages: pages.length, chunks: chunks.length }, "document ingested");
+    const subject = await prisma.subject.findUnique({ where: { id: doc.subjectId } });
+    alignInBackground(chunks.map((c, i) => ({ type: "CHUNK" as const, id: `${documentId}_${i}`, text: c.text, subject: subject?.name ?? "" })));
   } catch (err) {
     logger.warn({ err, documentId }, "document ingestion failed");
     await prisma.document.update({

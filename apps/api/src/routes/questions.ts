@@ -4,6 +4,7 @@ import { prisma } from "../db.js";
 import { me, requireRole } from "../auth.js";
 import { HttpError, badRequest, notFound, parse } from "../http.js";
 import { assertSubjectAccess } from "../scope.js";
+import { alignInBackground, outcomeTags } from "../services/align.js";
 
 /** Question bank. AI drafts land here as DRAFT; only APPROVED questions can go into quizzes. */
 export const questionsRouter = Router();
@@ -32,16 +33,18 @@ questionsRouter.get("/", async (req, res) => {
     where: { schoolId: me(req).schoolId, subjectId: q.subjectId, ...(q.status && { status: q.status }) },
     orderBy: [{ chapter: "asc" }, { createdAt: "desc" }],
   });
-  res.json(questions);
+  const tags = await outcomeTags("QUESTION", questions.map((x) => x.id));
+  res.json(questions.map((x) => ({ ...x, outcomes: tags.get(x.id) ?? [] })));
 });
 
 questionsRouter.post("/", async (req, res) => {
   const { subjectId } = parse(z.object({ subjectId: z.string() }), req.body);
   const body = parse(questionBody, req.body);
-  await assertSubjectAccess(me(req), subjectId);
+  const subject = await assertSubjectAccess(me(req), subjectId);
   const q = await prisma.question.create({
     data: { ...body, subjectId, schoolId: me(req).schoolId, status: "APPROVED", origin: "MANUAL", createdById: me(req).id },
   });
+  alignInBackground([{ type: "QUESTION", id: q.id, text: `${q.chapter}. ${q.prompt}`, subject: subject.name }]);
   res.status(201).json(q);
 });
 

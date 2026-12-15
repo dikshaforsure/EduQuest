@@ -25,6 +25,18 @@ export interface Game {
   title: string;
   embedUrl: string;
   sourceUrl: string | null;
+  outcomes?: OutcomeTag[];
+  /** Made for the other board, offered here because it teaches an outcome of this board. */
+  crossBoard?: boolean;
+}
+
+export interface OutcomeTag {
+  board: "CBSE" | "TN";
+  outcomeId: string;
+  grade: number;
+  topic: string;
+  descriptor: string;
+  score: number;
 }
 
 export interface Question {
@@ -41,6 +53,7 @@ export interface Question {
   irtB: number | null;
   irtN: number;
   sourceChunkIds: string[];
+  outcomes?: OutcomeTag[];
 }
 
 export interface Quiz {
