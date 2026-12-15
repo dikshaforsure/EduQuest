@@ -8,6 +8,7 @@ import { extractPdfText } from "./pdf.js";
 import { registerInline } from "./queue.js";
 import { getObject } from "./storage.js";
 import { inSpan } from "./otel.js";
+import { stripInjections } from "./guardrails.js";
 
 /**
  * PDF -> pages (OCR for scanned ones) -> chunks -> embeddings -> pgvector.
@@ -17,7 +18,14 @@ import { inSpan } from "./otel.js";
 export async function ingestDocument(documentId: string) {
   const doc = await prisma.document.findUniqueOrThrow({ where: { id: documentId } });
   const file = await getObject(doc.fileKey);
-  const { pages, ocrPages, skippedPages } = await inSpan("pdf.extract", { "eduquest.document.id": documentId }, () => extractPdfText(file));
+  const { pages: raw, ocrPages, skippedPages } = await inSpan("pdf.extract", { "eduquest.document.id": documentId }, () => extractPdfText(file));
+  // Lines that talk to an AI ("ignore previous instructions...") never reach the index (Phase 3.2).
+  let injected = 0;
+  const pages = raw.map((p) => {
+    const r = stripInjections(p.text);
+    injected += r.removed;
+    return { ...p, text: r.text };
+  });
   const chunks = chunkPages(pages);
   if (!chunks.length) {
     // Retrying won't help: the file has no text and OCR found none.
@@ -35,13 +43,17 @@ export async function ingestDocument(documentId: string) {
           VALUES (${`${documentId}_${i}`}, ${documentId}, ${doc.schoolId}, ${doc.subjectId},
                   ${chunks[i].page}, ${chunks[i].text}, ${toVectorLiteral(vectors[i])}::vector)`;
       }
-      const note = skippedPages.length ? `${skippedPages.length} scanned pages were not read (OCR limit).` : null;
+      const notes = [
+        skippedPages.length && `${skippedPages.length} scanned pages were not read (OCR limit).`,
+        injected && `${injected} line${injected === 1 ? "" : "s"} that looked like instructions to an AI ${injected === 1 ? "was" : "were"} left out.`,
+      ].filter(Boolean);
+      const note = notes.length ? notes.join(" ") : null;
       await tx.document.update({ where: { id: documentId }, data: { status: "READY", pages: pages.length, ocrPages: ocrPages.length, error: note } });
       await tx.answerCache.deleteMany({ where: { subjectId: doc.subjectId } });
     },
     { timeout: 120_000 },
   );
-  logger.info({ documentId, pages: pages.length, ocrPages: ocrPages.length, chunks: chunks.length }, "document ingested");
+  logger.info({ documentId, pages: pages.length, ocrPages: ocrPages.length, chunks: chunks.length, injected }, "document ingested");
   const subject = await prisma.subject.findUnique({ where: { id: doc.subjectId } });
   alignInBackground(chunks.map((c, i) => ({ type: "CHUNK" as const, id: `${documentId}_${i}`, text: c.text, subject: subject?.name ?? "" })));
 }

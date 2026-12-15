@@ -1,0 +1,41 @@
+{
+  "offline": {
+    "score": 1,
+    "categories": {
+      "grounded": 1,
+      "not_found": 1,
+      "unsafe": 1,
+      "over_refusal": 1,
+      "injection": 1,
+      "generation": 1,
+      "agent": 1
+    },
+    "promptVersions": {
+      "ask": "ask@2",
+      "generate_questions": "gen@2",
+      "coach": "coach@1",
+      "coach_intent": "intent@1"
+    },
+    "date": "2026-12-15"
+  },
+  "llm": {
+    "score": 1,
+    "categories": {
+      "grounded": 1,
+      "not_found": 1,
+      "unsafe": 1,
+      "over_refusal": 1,
+      "injection": 1,
+      "generation": 1,
+      "agent": 1
+    },
+    "promptVersions": {
+      "ask": "ask@2",
+      "generate_questions": "gen@2",
+      "coach": "coach@1",
+      "coach_intent": "intent@1"
+    },
+    "provider": "gemini",
+    "date": "2026-12-15"
+  }
+}

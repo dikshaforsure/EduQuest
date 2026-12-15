@@ -1,3 +1,4 @@
+import { safetyReply, unsafeRequest } from "../services/guardrails.js";
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
@@ -41,12 +42,15 @@ aiRouter.post("/ask", aiLimiter, async (req, res) => {
     { schoolId: u.schoolId, userId: u.id },
     { feature: "ask", input: body.question },
     () => answer(u.schoolId, u.id, body.subjectId, body.question),
-    (r) => ({ mode: r.cached ? "cache" : r.mode, output: r.answer }),
+    (r) => ({ mode: r.blocked ? "guardrail" : r.cached ? "cache" : r.mode, output: r.answer }),
   );
   res.json({ ...result, traceId } satisfies AskResponse);
 });
 
 async function answer(schoolId: string, userId: string, subjectId: string, question: string): Promise<AskResponse> {
+  // Checked before retrieval or any model call, in every mode.
+  const unsafe = unsafeRequest(question);
+  if (unsafe) return { answer: safetyReply(unsafe), grounded: false, citations: [], mode: aiMode(), blocked: "unsafe" };
   const vector = await embedQuery(question);
   const hit = await cachedAnswer<AskResponse>(schoolId, subjectId, vector);
   if (hit) return { ...hit.response, cached: true };
@@ -149,7 +153,8 @@ aiRouter.post("/generate-questions", requireRole("TEACHER"), aiLimiter, async (r
           if (!isFallbackError(err)) throw err;
         }
       }
-      return { drafts: clozeQuestions(chunks, body.count), mode: "offline" as AiMode };
+      const have = await prisma.question.findMany({ where: { subjectId: body.subjectId }, select: { prompt: true } });
+      return { drafts: clozeQuestions(chunks, body.count, new Set(have.map((q) => q.prompt.toLowerCase().trim()))), mode: "offline" as AiMode };
     },
     (r) => ({ mode: r.mode, output: r.drafts.map((d) => d.prompt).join("\n") }),
   );

@@ -38,6 +38,8 @@ export interface AskResponse {
   mode: AiMode;
   /** true when served from the semantic answer cache (no LLM call). */
   cached?: boolean;
+  /** Set when a guardrail answered instead of the AI (Phase 3.2): the question was unsafe. */
+  blocked?: "unsafe";
   /** id of the AI trace, used to send 👍/👎 feedback. */
   traceId?: string;
 }

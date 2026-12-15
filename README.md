@@ -82,8 +82,9 @@ flowchart LR
 ## AI guardrails
 
 - **Grounding:** answers come only from retrieved teacher material. Two relevance gates run first, and if the material doesn't cover the question the reply says "not in your material".
-- **Prompt injection:** uploaded text is wrapped in `<source>` tags, closing tags are stripped, and the system prompt marks it as data, not instructions.
-- **Output validation:** Zod schemas on every LLM response. Citations are kept only if they point at sources actually sent. Generated questions are validated and de-duplicated before saving.
+- **Prompt injection:** lines in an upload that talk to an AI ("ignore previous instructions", fake `</source>` tags, "you are now ...") are removed at ingest and again at retrieval, and the teacher sees how many were left out. What remains is wrapped in `<source>` tags, and the system prompt marks it as data, not instructions.
+- **Unsafe questions:** requests for weapons, poisons, drugs or violence get a short refusal before any retrieval or model call, in every mode. Self-harm gets a kind reply with the Tele-MANAS helpline (14416). The patterns are narrow on purpose, so "Can acid hurt me?" is still answered.
+- **Output validation:** Zod schemas on every LLM response. An answer with a link that is not in the sources, or with pieces of the system prompt, is not shown. Citations are kept only if they point at sources actually sent. Generated questions are validated and de-duplicated before saving.
 - **Human in the loop:** AI questions are `DRAFT` until a teacher approves them.
 - **Cost control:**
   - `max_tokens` caps and per-user rate limits (30 AI calls / 10 min);
@@ -185,9 +186,13 @@ npm run test:ml              # ML service tests
 npm run lint
 npm run typecheck
 npm run audit                # production dependency audit; exceptions are dated in security/
+npm run eval:ai -w apps/api                                     # AI eval, 54 fixed cases -> eval/ai/report-offline.md
+EVAL_MODE=llm npm run eval:ai -w apps/api                       # same cases against Claude/Gemini (keys from apps/api/.env)
 npm run eval:align -w apps/api                                  # alignment eval -> eval/alignment-report.md
 npx tsx apps/api/scripts/measure-cache-threshold.ts             # semantic-cache threshold check
 ```
+
+The AI eval (`eval/ai/cases.json`) checks groundedness, citation correctness, "not in your material" replies, refusals of unsafe questions (and no refusals of fair ones), prompt-injection PDFs, question generation and the coach's tool calls. Every check is a rule, not another model's opinion, so a score can be reproduced. Critical cases (unsafe and injection) must all pass, and no category may score below `eval/ai/baseline.json`; CI runs it whenever a prompt, the retrieval code or the guardrails change. After a deliberate change, `EVAL_UPDATE_BASELINE=1` writes a new baseline, and the commit should say why.
 
 ## Deploy
 

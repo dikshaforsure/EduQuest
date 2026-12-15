@@ -1,3 +1,4 @@
+import { stripInjections } from "./guardrails.js";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 import { embed, toVectorLiteral } from "./embeddings.js";
@@ -35,7 +36,7 @@ export async function retrieve(opts: {
   const vec = opts.vector ?? (await embedQuery(opts.query));
   const v = toVectorLiteral(vec);
   const docFilter = opts.documentId ? Prisma.sql`AND c."documentId" = ${opts.documentId}` : Prisma.empty;
-  return prisma.$queryRaw<RetrievedChunk[]>`
+  const rows = await prisma.$queryRaw<RetrievedChunk[]>`
     SELECT c.id, c.text, c.page, c."documentId", d.title AS "documentTitle",
            1 - (c.embedding <=> ${v}::vector) AS score
     FROM "Chunk" c JOIN "Document" d ON d.id = c."documentId"
@@ -43,4 +44,7 @@ export async function retrieve(opts: {
       AND d.status = 'READY' AND c.embedding IS NOT NULL ${docFilter}
     ORDER BY c.embedding <=> ${v}::vector
     LIMIT ${opts.k ?? 5}`;
+  // Second line of defence against prompt injection: also covers documents indexed before ingest
+  // started cleaning them (Phase 3.2).
+  return rows.map((r) => ({ ...r, text: stripInjections(r.text).text }));
 }

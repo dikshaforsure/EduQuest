@@ -29,4 +29,26 @@ describe("offline engine", () => {
       expect(q.explanation.toLowerCase()).toContain(q.options[q.correctIndex]);
     }
   });
+
+  it("does not match on a lone 's' from apostrophes", () => {
+    const n = [chunk("When an acid is mixed with a base, they cancel each other’s effect.")];
+    expect(extractiveAnswer("Explain Newton's third law of motion.", n)).toBeNull();
+  });
+
+  it("weights rare words above words found in every sentence", () => {
+    const n = [
+      chunk("Vinegar contains acetic acid, and citrus fruits contain citric acid. Acids taste sour and acids turn litmus red."),
+      chunk("In neutralisation, a salt and water are formed, and heat is given out.", 1),
+    ];
+    // "acid" is everywhere and counts once per sentence; "formed" is rare and decides it.
+    const r = extractiveAnswer("What is formed when an acid reacts?", n);
+    expect(r?.answer.startsWith("In neutralisation, a salt and water are formed")).toBe(true);
+  });
+
+  it("skips cloze questions the bank already has, so a second run still gives new ones", () => {
+    const first = clozeQuestions(notes, 2);
+    const second = clozeQuestions(notes, 2, new Set(first.map((q) => q.prompt.toLowerCase())));
+    expect(second.length).toBeGreaterThan(0);
+    for (const q of second) expect(first.map((x) => x.prompt)).not.toContain(q.prompt);
+  });
 });

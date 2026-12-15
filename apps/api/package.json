@@ -19,7 +19,8 @@
     "eval:align": "tsx scripts/eval-alignment.ts",
     "ml:export": "tsx --env-file=.env scripts/export-answers.ts",
     "ocr:sample": "tsx scripts/make-scanned-pdf.ts",
-    "test:integration": "vitest run --config vitest.integration.config.ts"
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "eval:ai": "vitest run --config vitest.eval.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "latest",

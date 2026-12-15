@@ -1,0 +1,110 @@
+# AI evaluation (Phase 3.2). Runs the fixed cases in eval/ai/cases.json whenever a prompt, the
+# retrieval code, the guardrails or the cases change. The job fails if a critical case fails or a
+# category scores below eval/ai/baseline.json. Mark "AI eval (offline)" as a required check on
+# main so a regression cannot be merged.
+name: AI eval
+
+on:
+  pull_request:
+    paths:
+      - apps/api/src/services/llm.ts
+      - apps/api/src/services/rag.ts
+      - apps/api/src/services/offline.ts
+      - apps/api/src/services/guardrails.ts
+      - apps/api/src/services/coach.ts
+      - apps/api/src/services/agent.ts
+      - apps/api/src/services/ingest.ts
+      - apps/api/src/services/chunk.ts
+      - apps/api/src/services/pdf.ts
+      - apps/api/src/services/embeddings.ts
+      - apps/api/src/routes/ai.ts
+      - apps/api/src/routes/coach.ts
+      - apps/api/test/eval/**
+      - eval/ai/**
+      - .github/workflows/ai-eval.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/api/src/services/llm.ts
+      - apps/api/src/services/rag.ts
+      - apps/api/src/services/offline.ts
+      - apps/api/src/services/guardrails.ts
+      - apps/api/src/services/coach.ts
+      - apps/api/src/services/agent.ts
+      - apps/api/src/services/ingest.ts
+      - apps/api/src/services/chunk.ts
+      - apps/api/src/services/pdf.ts
+      - apps/api/src/services/embeddings.ts
+      - apps/api/src/routes/ai.ts
+      - apps/api/src/routes/coach.ts
+      - apps/api/test/eval/**
+      - eval/ai/**
+      - .github/workflows/ai-eval.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    name: AI eval (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [offline, llm]
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: eduquest
+          POSTGRES_PASSWORD: eduquest
+          POSTGRES_DB: eduquest_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U eduquest" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      HAS_LLM_KEY: ${{ secrets.GEMINI_API_KEY != '' || secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - name: Skip the LLM run when no provider key is configured
+        if: matrix.mode == 'llm' && env.HAS_LLM_KEY != 'true'
+        run: echo "No GEMINI_API_KEY or ANTHROPIC_API_KEY secret; the LLM eval is skipped."
+      - uses: actions/checkout@v4
+        if: matrix.mode == 'offline' || env.HAS_LLM_KEY == 'true'
+      - uses: actions/setup-node@v4
+        if: matrix.mode == 'offline' || env.HAS_LLM_KEY == 'true'
+        with:
+          node-version: "22"
+          cache: npm
+      - if: matrix.mode == 'offline' || env.HAS_LLM_KEY == 'true'
+        run: npm ci
+      - if: matrix.mode == 'offline' || env.HAS_LLM_KEY == 'true'
+        run: npx prisma generate
+        working-directory: apps/api
+      # The embedding model (about 90 MB) is downloaded once and then cached.
+      - uses: actions/cache@v4
+        if: matrix.mode == 'offline' || env.HAS_LLM_KEY == 'true'
+        with:
+          path: node_modules/@huggingface/transformers/.cache
+          key: hf-models-${{ hashFiles('apps/api/src/services/embeddings.ts') }}
+      - if: matrix.mode == 'offline' || env.HAS_LLM_KEY == 'true'
+        run: npm run eval:ai -w apps/api
+        env:
+          EVAL_MODE: ${{ matrix.mode }}
+          TEST_DATABASE_URL: postgresql://eduquest:eduquest@localhost:5432/eduquest_test
+          GEMINI_API_KEY: ${{ matrix.mode == 'llm' && secrets.GEMINI_API_KEY || '' }}
+          ANTHROPIC_API_KEY: ${{ matrix.mode == 'llm' && secrets.ANTHROPIC_API_KEY || '' }}
+      - name: Report in the job summary
+        if: always() && (matrix.mode == 'offline' || env.HAS_LLM_KEY == 'true')
+        run: test -f eval/ai/report-${{ matrix.mode }}.md && cat eval/ai/report-${{ matrix.mode }}.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always() && (matrix.mode == 'offline' || env.HAS_LLM_KEY == 'true')
+        with:
+          name: ai-eval-${{ matrix.mode }}
+          path: eval/ai/results/
+          retention-days: 30

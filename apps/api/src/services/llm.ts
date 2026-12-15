@@ -1,3 +1,4 @@
+import { answerProblem } from "./guardrails.js";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod/v4";
@@ -252,7 +253,10 @@ export async function llmAnswer(ctx: Ctx, question: string, chunks: RetrievedChu
   });
   // Keep only citations that point at sources we actually sent.
   const used = [...new Set(data.sourceIds.map((n) => n - 1).filter((i) => i >= 0 && i < chunks.length))];
-  return { answerable: data.answerable && used.length > 0, answer: data.answer, used, provider };
+  // An answer with a link that is not in the sources, or with our own instructions in it, is not shown.
+  const problem = answerProblem(data.answer, chunks.map((c) => c.text));
+  if (problem) logger.warn({ problem }, "LLM answer rejected by output check");
+  return { answerable: data.answerable && used.length > 0 && !problem, answer: data.answer, used, provider };
 }
 
 const QuestionsSchema = z.object({

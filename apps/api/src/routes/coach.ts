@@ -1,3 +1,4 @@
+import { safetyReply, unsafeRequest } from "../services/guardrails.js";
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
@@ -33,6 +34,8 @@ coachRouter.post("/", coachLimiter, async (req, res) => {
     { schoolId: u.schoolId, userId: u.id },
     { feature: "coach", input: message },
     async (): Promise<Reply> => {
+      const unsafe = unsafeRequest(message);
+      if (unsafe) return { outOfScope: true, reply: safetyReply(unsafe), mode: "guardrail" };
       const st = await newRunState(u);
       if (aiMode() !== "offline") {
         try {

@@ -10,3 +10,7 @@ scanned-*.pdf
 test-results/
 playwright-report/
 blob-report/
+
+# AI eval run output (Phase 3.2); reports and the baseline are committed.
+eval/ai/results/
+eval/ai/history.jsonl
