@@ -17,7 +17,7 @@ describe("ML client", () => {
   it("returns predictions keyed by skill and sends the internal token", async () => {
     const fetchMock = vi.fn(async () => ok({ predictions: [{ skill: "s::Acids", p_known: 0.6, p_next_correct: 0.62, mastered: false, model: "bkt" }] }));
     vi.stubGlobal("fetch", fetchMock);
-    const r = await predictKnowledge([{ skill: "s::Acids", answers: [true] }]);
+    const r = await predictKnowledge([{ skill: "s::Acids", correct: true }]);
     expect(r?.get("s::Acids")?.p_next_correct).toBe(0.62);
     const init = (fetchMock.mock.calls[0] as unknown as [URL, RequestInit])[1];
     expect((init.headers as Record<string, string>)["x-internal-token"]).toBe("tok");
@@ -28,14 +28,14 @@ describe("ML client", () => {
       throw new Error("ECONNREFUSED");
     });
     vi.stubGlobal("fetch", fetchMock);
-    expect(await predictKnowledge([{ skill: "x", answers: [true] }])).toBeNull();
-    expect(await predictKnowledge([{ skill: "x", answers: [true] }])).toBeNull();
+    expect(await predictKnowledge([{ skill: "x", correct: true }])).toBeNull();
+    expect(await predictKnowledge([{ skill: "x", correct: true }])).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("treats a malformed response as a failure", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ok({ predictions: [{ skill: "x", p_known: 7 }] })));
-    expect(await predictKnowledge([{ skill: "x", answers: [true] }])).toBeNull();
+    expect(await predictKnowledge([{ skill: "x", correct: true }])).toBeNull();
   });
 
   it("does not call the service with nothing to predict", async () => {

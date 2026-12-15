@@ -14,6 +14,10 @@ services:
     build: ./apps/ml
     environment:
       ML_SERVICE_TOKEN: ${ML_SERVICE_TOKEN:-}
+      # Feature flag: "dkt" serves the model in apps/ml/models/eduquest-dkt.npz (Phase 2.2), else BKT.
+      KNOWLEDGE_MODEL: ${KNOWLEDGE_MODEL:-bkt}
+    volumes:
+      - ./apps/ml/models:/app/models:ro
     ports:
       - "127.0.0.1:8000:8000"
 volumes:

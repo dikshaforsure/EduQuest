@@ -5,7 +5,7 @@ import { me, requireRole } from "../auth.js";
 import { assertSubjectAccess } from "../scope.js";
 import { MASTERED, pCorrect } from "../services/bkt.js";
 import { gamesForChapter } from "../services/recommend.js";
-import { answerHistory, predictKnowledge } from "../services/ml.js";
+import { answerHistory, predictKnowledge, skillKey } from "../services/ml.js";
 
 export const masteryRouter = Router();
 
@@ -33,7 +33,7 @@ masteryRouter.get("/me", requireRole("STUDENT"), async (req, res) => {
 
   // Next-answer predictions come from the ML service when it is up, else from the local BKT.
   const history = await answerHistory(u.id, subjects.map((s) => s.id));
-  const ml = await predictKnowledge([...history.entries()].map(([skill, h]) => ({ skill, answers: h.answers })));
+  const ml = await predictKnowledge(history);
 
   res.json({
     engine: ml ? "ml" : "local",
@@ -43,7 +43,7 @@ masteryRouter.get("/me", requireRole("STUDENT"), async (req, res) => {
       chapters: rows
         .filter((r) => r.subjectId === s.id)
         .map((r) => {
-          const p = ml?.get(`${s.id}::${r.chapter}`);
+          const p = ml?.get(skillKey(s.id, r.chapter));
           return { chapter: r.chapter, pKnown: r.pKnown, attempts: r.attempts, pNextCorrect: p?.p_next_correct ?? pCorrect(r.pKnown), model: p?.model ?? "bkt-local", mastered: r.pKnown >= MASTERED };
         }),
     })),

@@ -3,18 +3,43 @@
 The service is stateless and never reads the database. The Node API sends the answer history
 it is allowed to see (already filtered by school and student) and gets predictions back.
 That keeps tenant isolation in one place (Node) and means this service needs no DB credentials.
+
+Knowledge model (feature flag KNOWLEDGE_MODEL):
+  bkt  (default) Bayesian Knowledge Tracing with the same defaults as the API.
+  dkt  Deep Knowledge Tracing from DKT_MODEL_PATH, for skills the model was trained on.
+       Other skills, or a missing model file, fall back to BKT per skill.
+p_known always comes from BKT: it is what the mastery bars show. DKT changes p_next_correct.
 """
 
+import logging
 import os
 import secrets
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from . import bkt
 
-app = FastAPI(title="EduQuest ML", version="0.1.0")
+log = logging.getLogger("eduquest_ml")
+app = FastAPI(title="EduQuest ML", version="0.2.0")
 TOKEN = os.environ.get("ML_SERVICE_TOKEN", "")
+KNOWLEDGE_MODEL = os.environ.get("KNOWLEDGE_MODEL", "bkt")
+DKT_MODEL_PATH = Path(os.environ.get("DKT_MODEL_PATH", Path(__file__).resolve().parents[2] / "models" / "eduquest-dkt.npz"))
+
+
+def load_dkt():
+    if KNOWLEDGE_MODEL != "dkt":
+        return None
+    if not DKT_MODEL_PATH.exists():
+        log.warning("KNOWLEDGE_MODEL=dkt but %s is missing; serving BKT", DKT_MODEL_PATH)
+        return None
+    from .kt.dkt_infer import DktRuntime
+
+    return DktRuntime(DKT_MODEL_PATH)
+
+
+dkt = load_dkt()
 
 
 def internal_only(x_internal_token: str = Header(default="")) -> None:
@@ -23,14 +48,14 @@ def internal_only(x_internal_token: str = Header(default="")) -> None:
         raise HTTPException(status_code=401, detail="bad internal token")
 
 
-class SkillHistory(BaseModel):
+class Event(BaseModel):
     skill: str = Field(max_length=200)
-    # First attempts only, oldest first. True = correct.
-    answers: list[bool] = Field(max_length=5000)
+    correct: bool
 
 
 class PredictRequest(BaseModel):
-    skills: list[SkillHistory] = Field(max_length=200)
+    # One student's first-attempt answers across all their subjects, oldest first.
+    events: list[Event] = Field(max_length=20000)
 
 
 class SkillPrediction(BaseModel):
@@ -47,13 +72,19 @@ class PredictResponse(BaseModel):
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "models": {"knowledge": "bkt"}}
+    return {"status": "ok", "models": {"knowledge": "dkt" if dkt else "bkt", "dkt_skills": dkt.n_skills if dkt else 0}}
 
 
 @app.post("/v1/knowledge/predict", dependencies=[Depends(internal_only)])
 def predict(req: PredictRequest) -> PredictResponse:
+    by_skill: dict[str, list[bool]] = {}
+    for e in req.events:
+        by_skill.setdefault(e.skill, []).append(e.correct)
+    next_dkt = dkt.next_correct([(e.skill, e.correct) for e in req.events]) if dkt else None
     out = []
-    for s in req.skills:
-        pk = bkt.replay(s.answers)
-        out.append(SkillPrediction(skill=s.skill, p_known=pk, p_next_correct=bkt.p_correct(pk), mastered=pk >= bkt.MASTERED, model="bkt"))
+    for skill, answers in by_skill.items():
+        pk = bkt.replay(answers)
+        k = dkt.index.get(skill) if next_dkt is not None else None
+        p_next, model = (float(next_dkt[k]), "dkt") if k is not None else (bkt.p_correct(pk), "bkt")
+        out.append(SkillPrediction(skill=skill, p_known=pk, p_next_correct=p_next, mastered=pk >= bkt.MASTERED, model=model))
     return PredictResponse(predictions=out)

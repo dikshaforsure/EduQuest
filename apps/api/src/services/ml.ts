@@ -49,15 +49,16 @@ export const resetMlClient = () => {
   downUntil = 0;
 };
 
-export async function predictKnowledge(skills: { skill: string; answers: boolean[] }[]) {
-  if (!skills.length) return null;
-  const r = await call("/v1/knowledge/predict", { skills }, PredictResponse);
+export async function predictKnowledge(events: { skill: string; correct: boolean }[]) {
+  if (!events.length) return null;
+  const r = await call("/v1/knowledge/predict", { events }, PredictResponse);
   return r ? new Map(r.predictions.map((p) => [p.skill, p])) : null;
 }
 
 /**
- * A student's answer history for one subject, grouped by chapter, oldest first.
- * Only first attempts at each quiz count, the same rule the stored BKT mastery uses.
+ * A student's answers in time order, as skill = `subjectId::chapter`. DKT reads the order across
+ * chapters, so the history is sent as one sequence. Only first attempts at each quiz count, the
+ * same rule the stored BKT mastery uses.
  */
 export async function answerHistory(studentId: string, subjectIds: string[]) {
   const attempts = await prisma.quizAttempt.findMany({
@@ -72,12 +73,7 @@ export async function answerHistory(studentId: string, subjectIds: string[]) {
     orderBy: [{ answeredAt: "asc" }, { id: "asc" }],
     select: { subjectId: true, chapter: true, isCorrect: true },
   });
-  const bySkill = new Map<string, { subjectId: string; chapter: string; answers: boolean[] }>();
-  for (const e of events) {
-    const key = `${e.subjectId}::${e.chapter}`;
-    const cur = bySkill.get(key) ?? { subjectId: e.subjectId, chapter: e.chapter, answers: [] };
-    cur.answers.push(e.isCorrect);
-    bySkill.set(key, cur);
-  }
-  return bySkill;
+  return events.map((e) => ({ skill: skillKey(e.subjectId, e.chapter), correct: e.isCorrect }));
 }
+
+export const skillKey = (subjectId: string, chapter: string) => `${subjectId}::${chapter}`;
