@@ -17,6 +17,8 @@ Positive rate in test: 0.319. XGBoost stopped at 301 rounds.
 | xgboost | 0.8547 | 0.7922 | 0.6819 | 0.6710 | 0.6932 | 0.329 | 0.40 |
 
 The rule is: flag if 14+ days without activity or at least half of the work so far missed.
+XGBoost minus logistic regression: AUC +0.0011, F1 +0.0075.
+A gap this small is a tie; XGBoost is served because its SHAP values explain non-linear effects (a long silence matters more than a short one).
 
 ## What drives the model (mean |SHAP| on the test set)
 
