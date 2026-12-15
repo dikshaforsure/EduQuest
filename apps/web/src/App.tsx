@@ -16,6 +16,7 @@ import { TeacherQuestions } from "./pages/teacher/Questions";
 import { TeacherAssignments } from "./pages/teacher/Assignments";
 import { TeacherInsights } from "./pages/teacher/Insights";
 import { TeacherQuality } from "./pages/teacher/Quality";
+import { AdminTraces } from "./pages/admin/Traces";
 import { StudentHome } from "./pages/student/Home";
 import { StudentQuiz } from "./pages/student/Quiz";
 import { StudentResult } from "./pages/student/Result";
@@ -50,6 +51,7 @@ export function App() {
       <Route path="/admin" element={A(<AdminDashboard />)} />
       <Route path="/admin/school" element={A(<AdminSchool />)} />
       <Route path="/admin/people" element={A(<AdminPeople />)} />
+      <Route path="/admin/traces" element={A(<AdminTraces />)} />
 
       <Route path="/teacher/assignments" element={T(<TeacherAssignments />)} />
       <Route path="/teacher/games" element={T(<TeacherGames />)} />

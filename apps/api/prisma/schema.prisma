@@ -273,7 +273,47 @@ model AiUsage {
   inputTokens  Int
   outputTokens Int
   costUsd      Float
+  latencyMs    Int      @default(0)
+  traceId      String?
   createdAt    DateTime @default(now())
 
   @@index([schoolId, createdAt])
+  @@index([traceId])
+}
+
+/// One user-facing AI request (an answer, a question batch, a coach run). Its LLM calls are AiUsage rows.
+model AiTrace {
+  id              String   @id @default(cuid())
+  schoolId        String
+  userId          String
+  feature         String
+  mode            String // claude | gemini | offline | cache
+  promptVersion   String   @default("")
+  input           String
+  output          String   @default("")
+  status          String   @default("ok") // ok, or an error code
+  latencyMs       Int
+  inputTokens     Int      @default(0)
+  outputTokens    Int      @default(0)
+  costUsd         Float    @default(0)
+  rating          Int? // +1 / -1 from the user who made the request
+  feedbackComment String?
+  createdAt       DateTime @default(now())
+
+  @@index([schoolId, createdAt])
+}
+
+/// Semantic cache for "Ask my syllabus": a new question close enough to a cached one reuses its answer.
+/// Rows for a subject are cleared whenever that subject's documents change.
+model AnswerCache {
+  id        String                      @id @default(cuid())
+  schoolId  String
+  subjectId String
+  question  String
+  embedding Unsupported("vector(384)")
+  response  Json
+  hits      Int                         @default(0)
+  createdAt DateTime                    @default(now())
+
+  @@index([schoolId, subjectId])
 }

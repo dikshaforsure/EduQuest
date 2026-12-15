@@ -1,9 +1,23 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 // Gemini-only chain, no database: usage logging is mocked.
-vi.mock("../db.js", () => ({ prisma: { aiUsage: { create: vi.fn() } } }));
+const usedToday = { tokens: 0 };
+vi.mock("../db.js", () => ({
+  prisma: {
+    aiUsage: {
+      create: vi.fn(),
+      aggregate: vi.fn(async () => ({ _sum: { inputTokens: usedToday.tokens, outputTokens: 0 } })),
+    },
+  },
+}));
 vi.mock("../env.js", () => ({
-  env: { GEMINI_API_KEY: "test-key", GEMINI_MODEL: "gemini-test", CLAUDE_MODEL: "claude-sonnet-5-5" },
+  env: {
+    GEMINI_API_KEY: "test-key",
+    GEMINI_MODEL: "gemini-test",
+    GEMINI_FAST_MODEL: "gemini-fast",
+    CLAUDE_MODEL: "claude-sonnet-5-5",
+    AI_DAILY_TOKENS_PER_SCHOOL: 1000,
+  },
   isProd: false,
 }));
 
@@ -36,7 +50,8 @@ describe("Gemini provider", () => {
     const r = await llm.llmAnswer(ctx, "What colour?", chunks);
     expect(r).toEqual({ answerable: true, answer: "It turns red.", used: [0], provider: "gemini" });
     const [url, init] = f.mock.calls[0];
-    expect(String(url)).toContain("/models/gemini-test:generateContent");
+    // Short grounded answers are routed to the fast model.
+    expect(String(url)).toContain("/models/gemini-fast:generateContent");
     expect((init as RequestInit).headers).toMatchObject({ "x-goog-api-key": "test-key" });
     const body = JSON.parse(String((init as RequestInit).body));
     expect(body.generationConfig.responseMimeType).toBe("application/json");
@@ -71,5 +86,21 @@ describe("Gemini provider", () => {
     const r = await llm.llmQuestions(ctx, chunks, { chapter: "Acids", count: 1, difficulty: "easy", grade: 7, board: "CBSE" });
     expect(r.provider).toBe("gemini");
     expect(r.questions[0].sourceIndex).toBe(0);
+  });
+
+  it("routes question generation to the main model", async () => {
+    const spy = reply(gemini({ questions: [] }));
+    await llm.llmQuestions(ctx, chunks, { chapter: "Acids", count: 1, difficulty: "easy", grade: 7, board: "CBSE" });
+    expect(String(spy.mock.calls[0][0])).toContain("/models/gemini-test:generateContent");
+  });
+
+  it("stops calling the LLM once the school's daily budget is used", async () => {
+    usedToday.tokens = 1000;
+    const spy = reply(gemini({ answerable: true, answer: "x", sourceIds: [1] }));
+    const err = await llm.llmAnswer(ctx, "q", chunks).catch((e) => e);
+    usedToday.tokens = 0;
+    expect(err.code).toBe("AI_BUDGET");
+    expect(llm.isFallbackError(err)).toBe(true); // the route falls back to offline answers
+    expect(spy).not.toHaveBeenCalled();
   });
 });

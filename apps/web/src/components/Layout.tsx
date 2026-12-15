@@ -9,6 +9,7 @@ const NAV: Record<Me["role"], [string, string][]> = {
     ["/admin", "Dashboard"],
     ["/admin/school", "Classes & Subjects"],
     ["/admin/people", "Teachers & Students"],
+    ["/admin/traces", "AI Traces"],
   ],
   TEACHER: [
     ["/teacher/assignments", "Assignments"],

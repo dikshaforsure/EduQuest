@@ -4,6 +4,7 @@ import { api } from "../api";
 import type { AskResponse } from "../types";
 import { Badge, Button, Card, ErrorText, PageHeader, Textarea } from "../components/ui";
 import { SubjectPicker } from "../components/SubjectPicker";
+import { Feedback } from "../components/Feedback";
 
 export function Ask() {
   const [subjectId, setSubjectId] = useState("");
@@ -51,7 +52,11 @@ export function Ask() {
                   📄 {c.documentTitle}, p.{c.page}
                 </Badge>
               ))}
-              <span className="ml-auto text-xs text-slate-400">{{ claude: "Answered by Claude", gemini: "Answered by Gemini", offline: "Offline answer (quoted from material)" }[r.mode]}</span>
+              <span className="ml-auto text-xs text-slate-400">
+                {{ claude: "Answered by Claude", gemini: "Answered by Gemini", offline: "Offline answer (quoted from material)" }[r.mode]}
+                {r.cached && " · reused answer"}
+              </span>
+              <Feedback traceId={r.traceId} />
             </div>
           </Card>
         ))}

@@ -9,6 +9,7 @@ import { env } from "../env.js";
 import { me, requireRole } from "../auth.js";
 import { badRequest, forbidden, notFound, parse } from "../http.js";
 import { assertSubjectAccess } from "../scope.js";
+import { clearAnswerCache } from "../services/answer-cache.js";
 import { ingestDocument } from "../services/ingest.js";
 
 /** Teacher document hub: syllabus, notes and question papers become the AI's knowledge base. */
@@ -70,6 +71,7 @@ documentsRouter.delete("/:id", requireRole("TEACHER", "ADMIN"), async (req, res)
   if (!doc) throw notFound("Document");
   if (u.role === "TEACHER" && doc.uploadedById !== u.id) throw forbidden("Only the uploader can delete this document");
   await prisma.document.delete({ where: { id: doc.id } });
+  await clearAnswerCache(doc.subjectId);
   await unlink(doc.filePath).catch(() => undefined);
   res.json({ ok: true });
 });

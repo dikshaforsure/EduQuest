@@ -21,6 +21,8 @@ export interface RetrievedChunk {
  */
 export const MIN_RELEVANCE = 0.8;
 
+export const embedQuery = async (q: string) => (await embed([q], "query"))[0];
+
 /** Vector search restricted to one school's subject (tenant isolation), optionally to one document. */
 export async function retrieve(opts: {
   schoolId: string;
@@ -28,8 +30,9 @@ export async function retrieve(opts: {
   query: string;
   k?: number;
   documentId?: string;
+  vector?: number[]; // pass when the query is already embedded
 }): Promise<RetrievedChunk[]> {
-  const [vec] = await embed([opts.query], "query");
+  const vec = opts.vector ?? (await embedQuery(opts.query));
   const v = toVectorLiteral(vec);
   const docFilter = opts.documentId ? Prisma.sql`AND c."documentId" = ${opts.documentId}` : Prisma.empty;
   return prisma.$queryRaw<RetrievedChunk[]>`

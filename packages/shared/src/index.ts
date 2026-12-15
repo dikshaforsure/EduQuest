@@ -32,4 +32,8 @@ export interface AskResponse {
   grounded: boolean;
   citations: Citation[];
   mode: AiMode;
+  /** true when served from the semantic answer cache (no LLM call). */
+  cached?: boolean;
+  /** id of the AI trace, used to send 👍/👎 feedback. */
+  traceId?: string;
 }

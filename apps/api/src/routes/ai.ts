@@ -7,8 +7,14 @@ import { me, requireRole } from "../auth.js";
 import { badRequest, notFound, parse } from "../http.js";
 import { logger } from "../logger.js";
 import { assertSubjectAccess } from "../scope.js";
-import { MIN_RELEVANCE, retrieve, type RetrievedChunk } from "../services/rag.js";
-import { aiMode, isFallbackError, llmAnswer, llmQuestions, type AiMode } from "../services/llm.js";
+import { env } from "../env.js";
+import { MIN_RELEVANCE, embedQuery, retrieve, type RetrievedChunk } from "../services/rag.js";
+import { aiMode, isFallbackError, llmAnswer, llmQuestions, tokensToday, type AiMode } from "../services/llm.js";
+import { cachedAnswer, storeAnswer } from "../services/answer-cache.js";
+import { withTrace } from "../services/trace.js";
+import { difficultyBand } from "../services/irt.js";
+
+const BAND_CENTRE = { easy: -1.25, medium: 0, hard: 1.25 } as const;
 import { clozeQuestions, extractiveAnswer, type DraftQuestion } from "../services/offline.js";
 import { questionBody } from "./questions.js";
 
@@ -31,37 +37,58 @@ aiRouter.post("/ask", aiLimiter, async (req, res) => {
   const body = parse(z.object({ subjectId: z.string(), question: z.string().max(500).transform(cleanText).pipe(z.string().min(3)) }), req.body);
   const u = me(req);
   await assertSubjectAccess(u, body.subjectId);
-  const chunks = await retrieve({ schoolId: u.schoolId, subjectId: body.subjectId, query: body.question, k: 5 });
-  const relevant = chunks.filter((c) => c.score >= MIN_RELEVANCE);
+  const { result, traceId } = await withTrace(
+    { schoolId: u.schoolId, userId: u.id },
+    { feature: "ask", input: body.question },
+    () => answer(u.schoolId, u.id, body.subjectId, body.question),
+    (r) => ({ mode: r.cached ? "cache" : r.mode, output: r.answer }),
+  );
+  res.json({ ...result, traceId } satisfies AskResponse);
+});
 
+async function answer(schoolId: string, userId: string, subjectId: string, question: string): Promise<AskResponse> {
+  const vector = await embedQuery(question);
+  const hit = await cachedAnswer<AskResponse>(schoolId, subjectId, vector);
+  if (hit) return { ...hit.response, cached: true };
+
+  const chunks = await retrieve({ schoolId, subjectId, query: question, vector, k: 5 });
+  const relevant = chunks.filter((c) => c.score >= MIN_RELEVANCE);
   const cite = (cs: RetrievedChunk[]) => cs.map((c) => ({ chunkId: c.id, documentTitle: c.documentTitle, page: c.page }));
-  if (!relevant.length) {
-    const out: AskResponse = {
-      answer: NOT_FOUND,
-      grounded: false,
-      citations: [],
-      mode: aiMode(),
-    };
-    return res.json(out);
-  }
+  if (!relevant.length) return { answer: NOT_FOUND, grounded: false, citations: [], mode: aiMode() };
 
   if (aiMode() !== "offline") {
     try {
-      const r = await llmAnswer({ schoolId: u.schoolId, userId: u.id }, body.question, relevant);
+      const r = await llmAnswer({ schoolId, userId }, question, relevant);
       const out: AskResponse = r.answerable
         ? { answer: r.answer, grounded: true, citations: cite(r.used.map((i) => relevant[i])), mode: r.provider }
         : { answer: "Your class material doesn't answer this clearly. Try asking your teacher.", grounded: false, citations: [], mode: r.provider };
-      return res.json(out);
+      // Only LLM answers are cached: they are the ones that cost tokens.
+      await storeAnswer(schoolId, subjectId, question, vector, out);
+      return out;
     } catch (err) {
       if (!isFallbackError(err)) throw err;
-      logger.warn("All AI providers unavailable, falling back to offline answer");
+      logger.warn({ code: (err as { code?: string }).code }, "AI unavailable or over budget, falling back to offline answer");
     }
   }
-  const r = extractiveAnswer(body.question, relevant);
-  const out: AskResponse = r
+  const r = extractiveAnswer(question, relevant);
+  return r
     ? { answer: r.answer, grounded: true, citations: cite(r.used.map((i) => relevant[i])), mode: "offline" }
     : { answer: NOT_FOUND, grounded: false, citations: [], mode: "offline" };
-  res.json(out);
+}
+
+/** 👍/👎 on an AI result. Only the person who made the request can rate it. */
+aiRouter.post("/feedback", async (req, res) => {
+  const body = parse(
+    z.object({ traceId: z.string().max(64), rating: z.union([z.literal(1), z.literal(-1)]), comment: z.string().trim().max(500).optional() }),
+    req.body,
+  );
+  const u = me(req);
+  const r = await prisma.aiTrace.updateMany({
+    where: { id: body.traceId, userId: u.id, schoolId: u.schoolId },
+    data: { rating: body.rating, feedbackComment: body.comment ?? null },
+  });
+  if (!r.count) throw notFound("AI result");
+  res.json({ ok: true });
 });
 
 aiRouter.post("/generate-questions", requireRole("TEACHER"), aiLimiter, async (req, res) => {
@@ -91,25 +118,42 @@ aiRouter.post("/generate-questions", requireRole("TEACHER"), aiLimiter, async (r
   });
   if (!chunks.length) throw badRequest("Upload a PDF for this subject first; questions are generated from your material");
 
-  let drafts: DraftQuestion[] = [];
-  let mode: AiMode = aiMode();
-  if (mode !== "offline") {
-    try {
-      const r = await llmQuestions({ schoolId: u.schoolId, userId: u.id }, chunks, {
-        chapter: body.chapter,
-        count: body.count,
-        difficulty: body.difficulty,
-        grade: subject.class.grade,
-        board: subject.class.board,
-      });
-      drafts = r.questions;
-      mode = r.provider;
-    } catch (err) {
-      if (!isFallbackError(err)) throw err;
-      mode = "offline";
-    }
-  }
-  if (mode === "offline") drafts = clozeQuestions(chunks, body.count);
+  // Difficulty targeting (Phase 1.3): show the model questions THIS class found easy/medium/hard,
+  // judged by IRT calibration on real answers rather than by the model's own guess.
+  const calibrated = await prisma.question.findMany({
+    where: { subjectId: body.subjectId, status: "APPROVED", irtB: { not: null }, irtN: { gte: 20 } },
+    select: { prompt: true, irtB: true },
+  });
+  const examples = calibrated
+    .filter((q) => difficultyBand(q.irtB!) === body.difficulty)
+    .sort((a, b) => Math.abs(a.irtB! - BAND_CENTRE[body.difficulty]) - Math.abs(b.irtB! - BAND_CENTRE[body.difficulty]))
+    .slice(0, 3)
+    .map((q) => q.prompt);
+
+  const { result: gen, traceId } = await withTrace(
+    { schoolId: u.schoolId, userId: u.id },
+    { feature: "generate_questions", input: `${body.count} ${body.difficulty} questions on "${body.chapter}"` },
+    async () => {
+      if (aiMode() !== "offline") {
+        try {
+          const r = await llmQuestions({ schoolId: u.schoolId, userId: u.id }, chunks, {
+            chapter: body.chapter,
+            count: body.count,
+            difficulty: body.difficulty,
+            grade: subject.class.grade,
+            board: subject.class.board,
+            examples,
+          });
+          return { drafts: r.questions as DraftQuestion[], mode: r.provider as AiMode };
+        } catch (err) {
+          if (!isFallbackError(err)) throw err;
+        }
+      }
+      return { drafts: clozeQuestions(chunks, body.count), mode: "offline" as AiMode };
+    },
+    (r) => ({ mode: r.mode, output: r.drafts.map((d) => d.prompt).join("\n") }),
+  );
+  const { drafts, mode } = gen;
 
   // Validate every draft and drop duplicates before anything is saved.
   const existing = await prisma.question.findMany({ where: { subjectId: body.subjectId }, select: { prompt: true } });
@@ -137,13 +181,13 @@ aiRouter.post("/generate-questions", requireRole("TEACHER"), aiLimiter, async (r
     });
   }
   await prisma.question.createMany({ data: valid });
-  res.status(201).json({ created: valid.length, rejected, mode });
+  res.status(201).json({ created: valid.length, rejected, mode, calibratedExamples: examples.length, traceId });
 });
 
 aiRouter.get("/usage", requireRole("ADMIN"), async (req, res) => {
   const schoolId = me(req).schoolId;
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  const [total, byFeature] = await Promise.all([
+  const [total, byFeature, byModel, today, cacheHits, llmAsks, ratings] = await Promise.all([
     prisma.aiUsage.aggregate({ where: { schoolId, createdAt: { gte: since } }, _sum: { inputTokens: true, outputTokens: true, costUsd: true }, _count: true }),
     prisma.aiUsage.groupBy({
       by: ["feature"],
@@ -151,12 +195,62 @@ aiRouter.get("/usage", requireRole("ADMIN"), async (req, res) => {
       _sum: { inputTokens: true, outputTokens: true, costUsd: true },
       _count: true,
     }),
+    prisma.aiUsage.groupBy({ by: ["model"], where: { schoolId, createdAt: { gte: since } }, _count: true }),
+    tokensToday(schoolId),
+    prisma.aiTrace.count({ where: { schoolId, feature: "ask", mode: "cache", createdAt: { gte: since } } }),
+    prisma.aiTrace.aggregate({
+      where: { schoolId, feature: "ask", mode: { in: ["claude", "gemini"] }, inputTokens: { gt: 0 }, createdAt: { gte: since } },
+      _avg: { inputTokens: true, outputTokens: true },
+      _count: true,
+    }),
+    prisma.aiTrace.groupBy({ by: ["rating"], where: { schoolId, rating: { not: null }, createdAt: { gte: since } }, _count: true }),
   ]);
+  const avgAskTokens = (llmAsks._avg.inputTokens ?? 0) + (llmAsks._avg.outputTokens ?? 0);
   res.json({
     mode: aiMode(),
     last30Days: { calls: total._count, inputTokens: total._sum.inputTokens ?? 0, outputTokens: total._sum.outputTokens ?? 0, costUsd: total._sum.costUsd ?? 0 },
     byFeature: byFeature.map((f) => ({ feature: f.feature, calls: f._count, ...f._sum })),
+    byModel: byModel.map((m) => ({ model: m.model, calls: m._count })),
+    budget: { tokensToday: today, dailyLimit: env.AI_DAILY_TOKENS_PER_SCHOOL },
+    cache: {
+      hits: cacheHits,
+      llmAnswers: llmAsks._count,
+      hitRate: cacheHits + llmAsks._count ? cacheHits / (cacheHits + llmAsks._count) : 0,
+      tokensSaved: Math.round(cacheHits * avgAskTokens),
+    },
+    feedback: {
+      up: ratings.find((r) => r.rating === 1)?._count ?? 0,
+      down: ratings.find((r) => r.rating === -1)?._count ?? 0,
+    },
   });
+});
+
+/** Observability: recent AI traces for the school, newest first. */
+aiRouter.get("/traces", requireRole("ADMIN"), async (req, res) => {
+  const q = z
+    .object({ feature: z.string().max(40).optional(), status: z.enum(["ok", "error"]).optional(), rating: z.enum(["up", "down"]).optional() })
+    .parse(req.query);
+  const traces = await prisma.aiTrace.findMany({
+    where: {
+      schoolId: me(req).schoolId,
+      ...(q.feature && { feature: q.feature }),
+      ...(q.status === "ok" && { status: "ok" }),
+      ...(q.status === "error" && { status: { not: "ok" } }),
+      ...(q.rating && { rating: q.rating === "up" ? 1 : -1 }),
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+  const users = await prisma.user.findMany({ where: { id: { in: [...new Set(traces.map((t) => t.userId))] } }, select: { id: true, name: true, role: true } });
+  const byId = new Map(users.map((x) => [x.id, x]));
+  res.json(traces.map((t) => ({ ...t, user: byId.get(t.userId) ?? null })));
+});
+
+aiRouter.get("/traces/:id", requireRole("ADMIN"), async (req, res) => {
+  const trace = await prisma.aiTrace.findFirst({ where: { id: req.params.id, schoolId: me(req).schoolId } });
+  if (!trace) throw notFound("Trace");
+  const generations = await prisma.aiUsage.findMany({ where: { traceId: trace.id }, orderBy: { createdAt: "asc" } });
+  res.json({ ...trace, generations });
 });
 
 // Source passages behind an AI question, so a reviewer can check it.

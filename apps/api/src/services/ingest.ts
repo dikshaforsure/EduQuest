@@ -27,6 +27,7 @@ export async function ingestDocument(documentId: string) {
                   ${chunks[i].page}, ${chunks[i].text}, ${toVectorLiteral(vectors[i])}::vector)`;
       }
       await tx.document.update({ where: { id: documentId }, data: { status: "READY", pages: pages.length, error: null } });
+      await tx.answerCache.deleteMany({ where: { subjectId: doc.subjectId } });
     }, { timeout: 120_000 });
     logger.info({ documentId, pages: pages.length, chunks: chunks.length }, "document ingested");
   } catch (err) {

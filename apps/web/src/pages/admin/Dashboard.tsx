@@ -15,6 +15,10 @@ interface Usage {
   mode: "claude" | "gemini" | "offline";
   last30Days: { calls: number; inputTokens: number; outputTokens: number; costUsd: number };
   byFeature: { feature: string; calls: number; inputTokens: number | null; outputTokens: number | null; costUsd: number | null }[];
+  byModel: { model: string; calls: number }[];
+  budget: { tokensToday: number; dailyLimit: number };
+  cache: { hits: number; llmAnswers: number; hitRate: number; tokensSaved: number };
+  feedback: { up: number; down: number };
 }
 
 export function AdminDashboard() {
@@ -51,6 +55,20 @@ export function AdminDashboard() {
               <Metric label="Output tokens" value={usage.data.last30Days.outputTokens.toLocaleString()} />
               <Metric label="Estimated cost" value={`$${usage.data.last30Days.costUsd.toFixed(4)}`} />
             </div>
+            <div className="mb-4 grid grid-cols-2 gap-4 border-t border-slate-100 pt-4 md:grid-cols-4">
+              <Metric
+                label={`Tokens today of ${usage.data.budget.dailyLimit.toLocaleString()} daily budget`}
+                value={`${Math.round((100 * usage.data.budget.tokensToday) / usage.data.budget.dailyLimit)}%`}
+              />
+              <Metric label={`Answer cache hit rate (${usage.data.cache.hits} reused)`} value={`${Math.round(usage.data.cache.hitRate * 100)}%`} />
+              <Metric label="Tokens saved by the cache (est.)" value={usage.data.cache.tokensSaved.toLocaleString()} />
+              <Metric label="Feedback 👍 / 👎" value={`${usage.data.feedback.up} / ${usage.data.feedback.down}`} />
+            </div>
+            {usage.data.byModel.length > 0 && (
+              <p className="mb-3 text-xs text-slate-500">
+                Models used: {usage.data.byModel.map((m) => `${m.model} (${m.calls})`).join(", ")}
+              </p>
+            )}
             {usage.data.mode === "offline" && (
               <p className="text-sm text-slate-500">
                 No AI key is set, so AI features use the built-in offline engine (extractive answers and cloze questions). Set
