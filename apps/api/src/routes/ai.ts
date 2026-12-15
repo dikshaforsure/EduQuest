@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { AskResponse } from "@eduquest/shared";
 import { prisma } from "../db.js";
 import { me, requireRole } from "../auth.js";
-import { HttpError, badRequest, parse } from "../http.js";
+import { HttpError, badRequest, notFound, parse } from "../http.js";
 import { logger } from "../logger.js";
 import { assertSubjectAccess } from "../scope.js";
 import { MIN_RELEVANCE, retrieve, type RetrievedChunk } from "../services/rag.js";
@@ -29,7 +29,7 @@ const cleanText = (s: string) => s.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g
 const isUnavailable = (e: unknown) => e instanceof HttpError && e.code === "AI_UNAVAILABLE";
 
 aiRouter.post("/ask", aiLimiter, async (req, res) => {
-  const body = parse(z.object({ subjectId: z.string(), question: z.string().min(3).max(500).transform(cleanText) }), req.body);
+  const body = parse(z.object({ subjectId: z.string(), question: z.string().max(500).transform(cleanText).pipe(z.string().min(3)) }), req.body);
   const u = me(req);
   await assertSubjectAccess(u, body.subjectId);
   const chunks = await retrieve({ schoolId: u.schoolId, subjectId: body.subjectId, query: body.question, k: 5 });
@@ -164,7 +164,7 @@ aiRouter.get("/chunks/:id", requireRole("TEACHER", "ADMIN"), async (req, res) =>
     where: { id: req.params.id, schoolId: me(req).schoolId },
     select: { id: true, page: true, text: true, subjectId: true, document: { select: { title: true } } },
   });
-  if (!chunk) throw badRequest("Source not found");
+  if (!chunk) throw notFound("Source");
   await assertSubjectAccess(me(req), chunk.subjectId);
   res.json(chunk);
 });

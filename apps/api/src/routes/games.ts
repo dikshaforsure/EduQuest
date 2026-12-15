@@ -12,7 +12,7 @@ gamesRouter.get("/", async (req, res) => {
   const q = z
     .object({
       board: z.enum(["CBSE", "TN"]).optional(),
-      grade: z.coerce.number().int().optional(),
+      grade: z.coerce.number().int().min(1).max(12).optional(),
       subject: z.string().optional(),
       search: z.string().max(100).optional(),
     })

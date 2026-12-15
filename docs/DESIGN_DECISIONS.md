@@ -1,0 +1,62 @@
+# Design decisions and trade-offs (Phase 0)
+
+The *why* behind each choice, with the alternative and when we'd switch.
+
+## Architecture
+| Decision | Why | Alternative / when to switch |
+|---|---|---|
+| Single Node API (TypeScript) for school logic, RAG and BKT | One language and one deployable for Phase 0; BKT and retrieval are light enough for Node | A Python ML service in Phase 2, for DKT (PyTorch) and XGBoost |
+| Postgres + pgvector instead of a separate vector DB | Joins and tenant filters in the same SQL query as the vector search; one backup; HNSW index | A dedicated vector DB only at millions of chunks or with heavy filtering needs |
+| API serves the built SPA | Same origin, so the httpOnly cookie needs no CORS or SameSite=None | A CDN for static assets if traffic grows |
+| Ingestion runs in-process (`void ingestDocument()`) | Simplest working version; the UI polls status | A BullMQ worker (Phase 2) when uploads are large or frequent; a crash mid-ingest leaves status PROCESSING (the Retry button re-runs it) |
+
+## Security
+- **The server never trusts the client for identity or scope.** `requireAuth` reloads the user from the database on every request. `scope.ts` decides subject and class access: admin gets the whole school, a teacher gets only assigned subjects, a student gets only their own class.
+- **Session:** one 7-day signed JWT in an httpOnly, SameSite=Lax cookie. Simpler than an access + refresh pair; the trade-off is no server-side revocation (a `tokenVersion` column is planned for Phase 3).
+- **Passwords:** argon2 hashing; rate-limited login.
+- **Wordwall:** a URL allowlist (https, exact host, `/embed/<id>`, no credentials, port or fragment). Only the `src` is taken from a pasted iframe snippet. A fixed iframe with a sandbox, plus a CSP `frame-src` that allows only Wordwall.
+- **Uploads:** 15 MB limit; magic-byte check for `%PDF-`; stored under random UUID names.
+- **Answer keys** are never sent to students before submission; grading is server-side.
+
+## RAG
+- **Chunking:** about 300 words with a 40-word overlap, keeping the page number so answers can cite it.
+- **Embeddings:** multilingual-e5-small, 384 dimensions, run locally. It needs the `query:` / `passage:` prefixes, and it is multilingual, so a Tamil question retrieves English notes (measured cosine 0.82).
+- **Relevance gates.** Measured on the sample PDF:
+
+  | Question type | Cosine score |
+  |---|---|
+  | On-topic | 0.81–0.88 |
+  | Unrelated | 0.70–0.79 |
+  | Same subject, not in the notes ("photosynthesis") | 0.83 |
+
+  One threshold therefore can't separate them. Gate 1 (0.80) stops clearly unrelated questions before any LLM call. Gate 2 is Claude's `answerable` flag (word overlap in offline mode).
+- **Why not fine-tune instead of RAG?** Each school's material differs and changes weekly. RAG updates instantly and can cite sources; fine-tuning can do neither.
+
+## LLM use
+- **Structured output** (`messages.parse` + Zod) rather than "please return JSON", so the output is typed and validated.
+- **Two layers of validation:** the schema, then business rules (4 distinct options, valid answer index, no duplicates). Invalid drafts are dropped and counted.
+- **Human-in-the-loop:** AI questions stay `DRAFT` until approved, because the teacher is accountable for what students see.
+- **Cost:**
+  - local embeddings, so retrieval is free;
+  - the LLM is skipped when nothing relevant is found;
+  - `effort: low` for Q&A, `medium` for generation;
+  - `max_tokens` caps and a rate limit of 30 calls per user per 10 minutes;
+  - per-call token and cost logging (`AiUsage`).
+- **Fallback:** with no key, or a 5xx/connection error, the offline engine takes over (extractive answers, cloze questions with frequency-based key terms).
+
+## ML: Bayesian Knowledge Tracing
+- **Why BKT first:** it is interpretable (four probabilities a teacher can understand), works from the first answer with no training data, and is the standard baseline in learning analytics.
+- **Limits:**
+  - default parameters, not fitted;
+  - each chapter is independent (no prerequisite links);
+  - it ignores forgetting over time;
+  - answering the same quiz twice inflates mastery.
+- **Next steps (Phase 1/2):**
+  - fit parameters per chapter with EM or a grid search;
+  - compare on next-answer prediction AUC against a majority baseline, logistic regression and DKT;
+  - add a prerequisite graph for recommendations.
+
+## Known gaps (next phases)
+- No server-side session revocation, no password reset, no email verification.
+- No OCR for scanned PDFs; Tamil UI not built yet.
+- Testing: unit tests cover core logic only. API integration and Playwright end-to-end suites come in Phase 3.

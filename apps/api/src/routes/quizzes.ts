@@ -45,9 +45,11 @@ quizzesRouter.post("/", requireRole("TEACHER"), async (req, res) => {
 async function loadQuiz(id: string, schoolId: string) {
   const quiz = await prisma.quiz.findFirst({
     where: { id, schoolId },
-    include: { questions: { include: { question: true }, orderBy: { position: "asc" } } },
+    // A question rejected after the quiz was built drops out of it.
+    include: { questions: { where: { question: { status: "APPROVED" } }, include: { question: true }, orderBy: { position: "asc" } } },
   });
   if (!quiz) throw notFound("Quiz");
+  if (!quiz.questions.length) throw badRequest("This quiz has no approved questions");
   return quiz;
 }
 
@@ -82,7 +84,7 @@ quizzesRouter.post("/:id/attempts", requireRole("STUDENT"), async (req, res) => 
   const body = parse(
     z.object({
       assignmentId: z.string().optional(),
-      answers: z.array(z.object({ questionId: z.string(), selectedIndex: z.number().int().min(0) })).min(1).max(30),
+      answers: z.array(z.object({ questionId: z.string(), selectedIndex: z.number().int().min(0).max(5) })).min(1).max(30),
     }),
     req.body,
   );
@@ -95,11 +97,17 @@ quizzesRouter.post("/:id/attempts", requireRole("STUDENT"), async (req, res) => 
   const graded = body.answers.map((a) => {
     const q = byId.get(a.questionId);
     if (!q) throw badRequest("Answer refers to a question that is not in this quiz");
+    if (a.selectedIndex >= q.options.length) throw badRequest("Selected option does not exist");
     return { ...a, q, isCorrect: a.selectedIndex === q.correctIndex };
   });
   const score = graded.filter((g) => g.isCorrect).length;
 
   const attempt = await prisma.$transaction(async (tx) => {
+    // Serialise submissions per student so concurrent attempts can't lose mastery updates.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${u.id}))`;
+    // Retakes are allowed for practice, but only the first attempt at a quiz counts as evidence:
+    // after it the student has seen the answers, so later attempts would inflate mastery.
+    const firstAttempt = (await tx.quizAttempt.count({ where: { quizId: quiz.id, studentId: u.id } })) === 0;
     const attempt = await tx.quizAttempt.create({
       data: {
         quizId: quiz.id,
@@ -121,7 +129,7 @@ quizzesRouter.post("/:id/attempts", requireRole("STUDENT"), async (req, res) => 
     });
     // Knowledge tracing: update mastery per chapter, in answer order.
     const mastery = new Map<string, { p: number; n: number }>();
-    for (const g of graded) {
+    for (const g of firstAttempt ? graded : []) {
       let cur = mastery.get(g.q.chapter);
       if (!cur) {
         const row = await tx.mastery.findUnique({
@@ -143,9 +151,9 @@ quizzesRouter.post("/:id/attempts", requireRole("STUDENT"), async (req, res) => 
       create: { assignmentId: assignment.id, studentId: u.id },
       update: {},
     });
-    return attempt;
+    return { ...attempt, counted: firstAttempt };
   });
-  res.status(201).json({ attemptId: attempt.id, score, total: graded.length });
+  res.status(201).json({ attemptId: attempt.id, score, total: graded.length, countedForMastery: attempt.counted });
 });
 
 /** Results with correct answers and explanations, after submission. */

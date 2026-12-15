@@ -36,6 +36,10 @@ adminRouter.post("/classes", adminOnly, async (req, res) => {
 });
 
 adminRouter.delete("/classes/:id", adminOnly, async (req, res) => {
+  const classId = req.params.id;
+  const inUse =
+    (await prisma.assignment.count({ where: { classId } })) + (await prisma.subject.count({ where: { classId } }));
+  if (inUse) throw new HttpError(409, "This class still has subjects or assignments. Remove those first.", "CONFLICT");
   const { count } = await prisma.class.deleteMany({ where: { id: req.params.id, schoolId: me(req).schoolId } });
   if (!count) throw notFound("Class");
   res.json({ ok: true });
@@ -56,6 +60,14 @@ adminRouter.post("/subjects", adminOnly, async (req, res) => {
 });
 
 adminRouter.delete("/subjects/:id", adminOnly, async (req, res) => {
+  const subjectId = req.params.id;
+  const inUse =
+    (await prisma.question.count({ where: { subjectId } })) +
+    (await prisma.quiz.count({ where: { subjectId } })) +
+    (await prisma.document.count({ where: { subjectId } })) +
+    (await prisma.assignment.count({ where: { quizId: { in: (await prisma.quiz.findMany({ where: { subjectId }, select: { id: true } })).map((q) => q.id) } } }));
+  // These rows reference the subject by id only, so refuse rather than orphan them.
+  if (inUse) throw new HttpError(409, "This subject still has questions, quizzes, documents or assignments. Remove those first.", "CONFLICT");
   const { count } = await prisma.subject.deleteMany({ where: { id: req.params.id, schoolId: me(req).schoolId } });
   if (!count) throw notFound("Subject");
   res.json({ ok: true });

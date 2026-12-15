@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { z, ZodError, type ZodTypeAny } from "zod";
+import { MulterError } from "multer";
 import { logger } from "./logger.js";
 
 export class HttpError extends Error {
@@ -22,6 +23,12 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     const issue = err.issues[0];
     return res.status(400).json({
       error: { code: "VALIDATION", message: `${issue.path.join(".") || "input"}: ${issue.message}` },
+    });
+  }
+  if (err instanceof MulterError) {
+    const tooBig = err.code === "LIMIT_FILE_SIZE";
+    return res.status(tooBig ? 413 : 400).json({
+      error: { code: tooBig ? "TOO_LARGE" : "BAD_UPLOAD", message: tooBig ? "File is too large (max 15 MB)" : "Upload exactly one file in the 'file' field" },
     });
   }
   if (err instanceof HttpError) {

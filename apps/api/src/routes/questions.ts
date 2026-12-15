@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../db.js";
 import { me, requireRole } from "../auth.js";
-import { badRequest, notFound, parse } from "../http.js";
+import { HttpError, badRequest, notFound, parse } from "../http.js";
 import { assertSubjectAccess } from "../scope.js";
 
 /** Question bank. AI drafts land here as DRAFT; only APPROVED questions can go into quizzes. */
@@ -54,6 +54,10 @@ questionsRouter.patch("/:id", async (req, res) => {
   const hasEdits = ["chapter", "prompt", "options", "correctIndex", "explanation"].some((k) => k in (req.body ?? {}));
   const edits = hasEdits ? parse(questionBody, { ...existing, ...req.body }) : {};
   if (!status && !hasEdits) throw badRequest("Nothing to update");
+  if (hasEdits && (await prisma.answerEvent.count({ where: { questionId: existing.id } }))) {
+    // Past results must keep meaning what they meant when graded.
+    throw new HttpError(409, "Students have already answered this question. Reject it and write a new one instead.", "CONFLICT");
+  }
   const q = await prisma.question.update({ where: { id: existing.id }, data: { ...edits, ...(status && { status }) } });
   res.json(q);
 });
