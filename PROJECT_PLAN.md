@@ -1,4 +1,4 @@
-# EduQuest: AI-powered curriculum-aligned learning platform for CBSE and Tamil Nadu Board schools
+# EduQuest: a curriculum-aligned learning platform for CBSE and Tamil Nadu Board schools
 
 **Owner:** Diksha Anand ([@dikshaforsure](https://github.com/dikshaforsure))
 **Origin:** extends Diksha's IIT Madras internship project, *"Development of a Curriculum Aligned Educational Game Repository for CBSE and Tamil Nadu Board Students"* ([ChemAmaze-cbse](https://github.com/dikshaforsure/ChemAmaze-cbse)), a static HTML/Wordwall game site. EduQuest turns it into a multi-school platform with AI and ML.

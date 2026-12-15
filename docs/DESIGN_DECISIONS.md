@@ -72,13 +72,13 @@ The *why* behind each choice, with the alternative and when we'd switch.
 ## Agentic AI: Study Coach (Phase 1.2)
 - **Why a hand-written loop, not LangGraph:** the state is one message list and the graph is a single loop. Writing it myself (about 150 lines) keeps the step cap, tool scoping and provider fallback visible and testable. LangGraph earns its place once there are branches, human approval mid-run or long-lived state.
 - **Why one adapter for two providers:** Claude tool use and Gemini function calling have different shapes. A small adapter (`turn`, `addToolResults`, `nudge`) lets the same loop and tests run on either. The raw model message is appended unchanged, which keeps Claude thinking blocks and Gemini thought signatures valid.
-- **Safety by construction, not by prompt:**
+- **Safety rules live in code, where the model can't talk its way past them:**
   - the student comes from the session; no tool takes a student id;
   - every subject id is checked with `assertSubjectAccess`;
   - ids and citations in the final plan must have come from a tool in this run;
   - at most 2 practice quizzes per run, 5 model steps, 10 runs per 10 minutes per student.
 - **Intent check first:** a cheap fast-model call turns away off-topic requests ("write me a rap song") before the expensive loop starts.
-- **Offline planner:** with no key, over budget, or all providers down, the same tools run in a fixed order and a template plan is filled in. The feature degrades instead of failing.
+- **Offline planner:** with no key, over budget, or all providers down, the same tools run in a fixed order and a template plan is filled in.
 - **Measured (Gemini 3.5 Flash-Lite, demo data):** a coach run took about 14 s, ~2,700 input and ~300 output tokens. It used all four tools, cited 3 pages of the notes, and created a 5-question practice quiz.
 - **Limits:**
   - plans are not saved (the trace keeps them);
@@ -97,12 +97,12 @@ The *why* behind each choice, with the alternative and when we'd switch.
 
 ## Cost controls (Phase 1.4)
 - **Semantic cache:** reuses an answer when a new question is ≥ 0.95 cosine-similar to a cached one in the same subject.
-  - The threshold was measured, not guessed (`scripts/measure-cache-threshold.ts`). Rephrasings score 0.977–0.989. Different questions on the same chapter reach 0.933 ("litmus in an acid" vs "in a base"), so lower thresholds would serve wrong answers.
+  - I measured the threshold with `scripts/measure-cache-threshold.ts`. Rephrasings score 0.977–0.989. Different questions on the same chapter reach 0.933 ("litmus in an acid" vs "in a base"), so lower thresholds would serve wrong answers.
   - The cache is cleared when the subject's documents change, with a 7-day TTL.
   - **Measured per hit:** an LLM answer averaged 258 input + 43 output tokens and 2.9 s; a cache hit used 0 tokens and took 0.15 s.
 - **Model routing:** short grounded answers and intent checks use the fast tier (Claude Haiku); generation and the agent use the main tier. With Gemini both tiers default to Flash-Lite, so the routing saving shows up only when Claude keys are used.
 - **Daily budget per school:** checked before every LLM call. Past it, the request falls back to the offline engine instead of failing.
-- **Prompt caching:** automatic caching on Claude requests. In the agent loop the tools and system prompt repeat on every step. Short single-shot prompts are below Claude's minimum cacheable length, so they gain nothing; that is expected.
+- **Prompt caching:** automatic caching on Claude requests. In the agent loop the tools and system prompt repeat on every step. Short single-shot prompts are below Claude's minimum cacheable length, so they gain nothing.
 - **Not measured yet:** the Claude-side savings. No Anthropic key has been used in development so far.
 
 ## Observability (Phase 1.5)

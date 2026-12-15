@@ -1,6 +1,6 @@
 # EduQuest
 
-**An AI-powered, curriculum-aligned learning platform for CBSE and Tamil Nadu Board schools.**
+A learning platform for CBSE and Tamil Nadu Board schools, built around the curriculum and using AI where it helps.
 
 EduQuest grew out of my IIT Madras internship project, *"Development of a Curriculum Aligned Educational Game Repository for CBSE and Tamil Nadu Board Students"* ([ChemAmaze](https://github.com/dikshaforsure/ChemAmaze-cbse)). That was a static HTML site of Wordwall games. EduQuest turns those games into a multi-school platform:
 - teachers assign the games and AI-generated quizzes;
@@ -70,7 +70,7 @@ flowchart LR
 
 | Layer | Choice | Why |
 |---|---|---|
-| Frontend | React 19, Vite, TypeScript, TanStack Query, Tailwind CSS v4, React Router | Fast dev loop, typed, server-state caching |
+| Frontend | React 19, Vite, TypeScript, TanStack Query, Tailwind CSS v4, React Router | Vite reloads quickly and TanStack Query caches server data |
 | Backend | Node.js 22, Express 5, TypeScript (run with `tsx`), Zod | Express 5 handles async errors natively; Zod validates every input |
 | Database | PostgreSQL 16 + pgvector (HNSW index), Prisma ORM | One database for relational data and vectors |
 | Embeddings | `Xenova/multilingual-e5-small` via `@huggingface/transformers` | Runs locally on CPU, costs nothing per call, handles English and Tamil (a Tamil question retrieves English notes) |
@@ -81,7 +81,7 @@ flowchart LR
 
 ## AI guardrails
 
-- **Grounding:** answers come only from retrieved teacher material. Two relevance gates; "not in your material" instead of guessing.
+- **Grounding:** answers come only from retrieved teacher material. Two relevance gates run first, and if the material doesn't cover the question the reply says "not in your material".
 - **Prompt injection:** uploaded text is wrapped in `<source>` tags, closing tags are stripped, and the system prompt marks it as data, not instructions.
 - **Output validation:** Zod schemas on every LLM response. Citations are kept only if they point at sources actually sent. Generated questions are validated and de-duplicated before saving.
 - **Human in the loop:** AI questions are `DRAFT` until a teacher approves them.
@@ -127,7 +127,7 @@ P(correct | ability θ) = σ(a · (θ − b))
 
 The quiz builder shows easy / medium / hard badges from calibrated `b`. `irt.test.ts` simulates students with known parameters and checks the fit recovers them (difficulty correlation > 0.95). It also checks that discrimination is not inflated on a 5-question quiz, which is the reason the fit is marginal rather than joint.
 
-**Demo data:** the demo school has 3 students, too few for IRT. `npm run db:simulate -w apps/api -- "<subject id>" 80` adds a clearly labelled simulated class (`7-SIM`, "Sim Student NN", no login, no mastery rows) whose answers come from known parameters, then prints the truth to compare against.
+The demo school has only 3 students, too few for IRT. `npm run db:simulate -w apps/api -- "<subject id>" 80` adds a clearly labelled simulated class (`7-SIM`, "Sim Student NN", no login, no mastery rows) whose answers come from known parameters, then prints the truth to compare against.
 
 ## Agentic AI: the Study Coach
 
