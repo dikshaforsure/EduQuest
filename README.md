@@ -7,7 +7,7 @@ EduQuest grew out of my IIT Madras internship project, *"Development of a Curric
 - students learn and practise;
 - a knowledge-tracing model tracks what each student has mastered.
 
-> Phase 0 of the roadmap in [PROJECT_PLAN.md](PROJECT_PLAN.md).
+> Phases 0 and 1 of the roadmap in [PROJECT_PLAN.md](PROJECT_PLAN.md) are built.
 
 ---
 
@@ -24,6 +24,16 @@ EduQuest grew out of my IIT Madras internship project, *"Development of a Curric
 | **Teacher AI Copilot** | "Generate 10 questions on this chapter from my PDF." Drafts are validated, and duplicates and malformed questions are discarded. The teacher edits, approves or rejects each draft and can view the source passage behind it. Nothing AI-made reaches students unapproved. |
 | **Knowledge tracing (ML)** | Bayesian Knowledge Tracing updates each student's mastery of each chapter after every answer. Students see mastery bars and a "practise next" game; teachers see a class heatmap and the weakest chapter. |
 | **AI usage and cost** | Every LLM call's tokens and estimated cost are logged; the admin dashboard shows the totals. |
+
+## Features (Phase 1)
+
+| Area | What it does |
+|---|---|
+| **Study Coach agent** | A student types "help me prepare for my acids test". A tool-calling agent checks their mastery, searches the class notes, finds games, builds a practice quiz at their level and returns a day-by-day plan with citations. It runs at most 5 model steps, can only see the logged-in student's data, and falls back to an offline planner. |
+| **CBSE ↔ TN alignment** | 92 learning outcomes across both boards (Science and Maths, Classes 6–8). Every game, question and notes passage is mapped to its closest outcomes on both boards, so a CBSE Class 7 acids game shows up for a TN Class 8 teacher. Evaluated against BM25 (`eval/alignment-report.md`). |
+| **Question quality (IRT)** | A 2PL IRT model estimates how hard each question is and how well it separates students. Teachers get flags such as "check answer key", and the Copilot uses questions the class found easy, medium or hard as calibration examples. |
+| **Cost controls** | A semantic answer cache (repeat questions cost 0 tokens), fast/main model routing, a per-school daily token budget with offline fallback, and prompt caching on Claude. |
+| **Observability** | Every AI request is a trace showing the engine, prompt version, tokens, latency, cost, status and 👍/👎 feedback, with its LLM calls underneath. Traces appear on an admin page and can optionally be exported to Langfuse. |
 
 ## Architecture
 
@@ -119,6 +129,28 @@ The quiz builder shows easy / medium / hard badges from calibrated `b`. `irt.tes
 
 **Demo data:** the demo school has 3 students, too few for IRT. `npm run db:simulate -w apps/api -- "<subject id>" 80` adds a clearly labelled simulated class (`7-SIM`, "Sim Student NN", no login, no mastery rows) whose answers come from known parameters, then prints the truth to compare against.
 
+## Agentic AI: the Study Coach
+
+```mermaid
+flowchart LR
+  M[Student message] --> I{Intent check<br/>fast model}
+  I -- off topic --> X[Polite reply, no agent run]
+  I -- study request --> L[Agent loop, max 5 steps]
+  L --> T1[get_mastery]
+  L --> T2[search_docs]
+  L --> T3[recommend_content]
+  L --> T4[make_practice_set]
+  L --> F[submit_plan]
+  F --> V[Keep only ids and citations<br/>returned by tools in this run]
+  L -. provider fails .-> L2[next provider]
+  L2 -. all fail / over budget .-> O[Offline planner,<br/>same tools, fixed order]
+```
+
+- The loop is hand-written (`services/agent.ts`). Claude tool use and Gemini function calling sit behind one adapter, so the coach doesn't care which model runs it.
+- **Isolation:** tools read the student from the session. No tool accepts a student id, and every subject id the model passes is checked with `assertSubjectAccess`.
+- **Grounding:** passages from `search_docs` are marked as reference material, not instructions. The final plan is cleaned: a game or quiz id that no tool returned is dropped, and so is a citation to a source that was never retrieved.
+- **Practice at the right level:** `make_practice_set` picks approved questions whose IRT difficulty is near a target set from the student's BKT mastery. Weaker students get easier items first. The quiz is private to the student.
+
 ## Run it locally
 
 Prerequisites: Node 22+, Docker.
@@ -129,6 +161,7 @@ npm run db:up                                  # Postgres + pgvector on port 554
 cp apps/api/.env.example apps/api/.env         # then set JWT_SECRET (32+ chars)
 npm run db:deploy -w apps/api                  # apply migrations
 npm run db:seed -w apps/api                    # 18 ChemAmaze games + demo school
+npm run db:align -w apps/api                   # learning outcomes + align existing content
 npm run dev                                    # API :4000, web :5173
 ```
 
@@ -145,6 +178,8 @@ To try the AI features, sign in as the teacher, open **Documents**, upload `samp
 ```bash
 npm test                     # API unit tests (Vitest)
 npm run typecheck
+npm run eval:align -w apps/api                                  # alignment eval -> eval/alignment-report.md
+npx tsx apps/api/scripts/measure-cache-threshold.ts             # semantic-cache threshold check
 ```
 
 ## Deploy
@@ -174,6 +209,6 @@ samples/           sample chapter PDF generator
 ## Roadmap
 
 Phases 1–3 are in [PROJECT_PLAN.md](PROJECT_PLAN.md):
-- **Phase 1:** IRT question calibration (done), LangGraph study-coach agent, CBSE ↔ TN syllabus alignment model, semantic cache, Langfuse.
+- **Phase 1 (done):** Study Coach agent, CBSE ↔ TN alignment, IRT question quality, cost controls, tracing.
 - **Phase 2:** DKT in PyTorch, engagement-risk model with SHAP, parent portal, Tamil UI, queues.
 - **Phase 3:** full test suites, security hardening, pilot.

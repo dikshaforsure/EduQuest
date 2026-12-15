@@ -155,6 +155,11 @@ A deployed, working platform. The demo:
 
 ## 4. Phase 1: agentic AI and curriculum intelligence (2 weeks)
 
+> **Status (2026-12-15): built and tested locally.** See README "Features (Phase 1)" and docs/DESIGN_DECISIONS.md. Still open:
+> - Diksha reviews and extends the alignment labels (`eval/alignment-labels.csv`, rows marked `claude-draft`);
+> - Langfuse export is untested until keys are added;
+> - Claude-side savings are unmeasured (no Anthropic key yet).
+
 ### Micro-phase 1.1: CBSE ↔ TN syllabus alignment model
 - **Work:**
   - Seed learning outcomes for CBSE and TN Samacheer Kalvi (Science and Maths, Classes 6–8), stored as IDs with paraphrased descriptors.

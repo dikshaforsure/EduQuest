@@ -1,4 +1,4 @@
-# Design decisions and trade-offs (Phase 0)
+# Design decisions and trade-offs (Phases 0 and 1)
 
 The *why* behind each choice, with the alternative and when we'd switch.
 
@@ -66,8 +66,51 @@ The *why* behind each choice, with the alternative and when we'd switch.
 - **Limits:**
   - one ability per subject (unidimensional), although chapters differ;
   - calibration runs on demand, not on a schedule;
-  - the Copilot does not yet use calibrated difficulty when generating, and generated questions have no data until students answer them.
+  - generated questions have no data until students answer them. The Copilot uses calibrated questions from the same subject as difficulty examples, but cannot measure its own output until a class has answered it.
   - A miskeyed question at an extreme difficulty can settle at a small positive `a`. It is still flagged as too easy or too hard.
+
+## Agentic AI: Study Coach (Phase 1.2)
+- **Why a hand-written loop, not LangGraph:** the state is one message list and the graph is a single loop. Writing it myself (about 150 lines) keeps the step cap, tool scoping and provider fallback visible and testable. LangGraph earns its place once there are branches, human approval mid-run or long-lived state.
+- **Why one adapter for two providers:** Claude tool use and Gemini function calling have different shapes. A small adapter (`turn`, `addToolResults`, `nudge`) lets the same loop and tests run on either. The raw model message is appended unchanged, which keeps Claude thinking blocks and Gemini thought signatures valid.
+- **Safety by construction, not by prompt:**
+  - the student comes from the session; no tool takes a student id;
+  - every subject id is checked with `assertSubjectAccess`;
+  - ids and citations in the final plan must have come from a tool in this run;
+  - at most 2 practice quizzes per run, 5 model steps, 10 runs per 10 minutes per student.
+- **Intent check first:** a cheap fast-model call turns away off-topic requests ("write me a rap song") before the expensive loop starts.
+- **Offline planner:** with no key, over budget, or all providers down, the same tools run in a fixed order and a template plan is filled in. The feature degrades instead of failing.
+- **Measured (Gemini 3.5 Flash-Lite, demo data):** a coach run took about 14 s, ~2,700 input and ~300 output tokens. It used all four tools, cited 3 pages of the notes, and created a 5-question practice quiz.
+- **Limits:**
+  - plans are not saved (the trace keeps them);
+  - the coach can't create assignments for the class, only private practice;
+  - no eval set for plan quality yet; that is the next step (LLM-as-judge on a fixed set of student requests).
+
+## Curriculum alignment (Phase 1.1)
+- **Data:** 92 learning outcomes, CBSE and TN, Science and Maths, Classes 6–8.
+  - Descriptors are paraphrased, and the IDs are this project's own, not official codes.
+  - TN grade placements are approximate and need checking against the current TN textbooks.
+- **Model:** multilingual-e5-small, the same local model as RAG, so it costs no API tokens and Tamil text works later. Outcomes are ranked within the same subject on each board; the top 3 per board are stored.
+- **Pivot through metadata:** ChemAmaze games already know their CBSE chapter, so their CBSE tags are exact. Their TN tags use the CBSE outcomes' descriptors as the query text. With bare titles, "Power Play" matched TN "Numbers" and "The Invisible Living World" matched "Matter around us". With the pivot, all 18 games map to sensible TN outcomes.
+- **Evaluation:** see `eval/alignment-report.md`. Embeddings beat BM25 on both boards, narrowly: TN MRR 0.693 vs 0.687 and Top-1 0.61 vs 0.59; CBSE MRR 0.852 vs 0.826. Rank fusion didn't help, so the simpler ranker ships.
+  - **Caveat:** the 54 labelled items are a draft written by the AI assistant, which also wrote the outcome text. Shared wording flatters BM25. The numbers are preliminary until a person reviews the labels and adds independent items (target 100–150).
+- **Serving across boards:** a game is offered to the other board's class when its best outcome there scores ≥ 0.86. Real ChemAmaze games score 0.87–0.92; unrelated test games score about 0.81.
+
+## Cost controls (Phase 1.4)
+- **Semantic cache:** reuses an answer when a new question is ≥ 0.95 cosine-similar to a cached one in the same subject.
+  - The threshold was measured, not guessed (`scripts/measure-cache-threshold.ts`). Rephrasings score 0.977–0.989. Different questions on the same chapter reach 0.933 ("litmus in an acid" vs "in a base"), so lower thresholds would serve wrong answers.
+  - The cache is cleared when the subject's documents change, with a 7-day TTL.
+  - **Measured per hit:** an LLM answer averaged 258 input + 43 output tokens and 2.9 s; a cache hit used 0 tokens and took 0.15 s.
+- **Model routing:** short grounded answers and intent checks use the fast tier (Claude Haiku); generation and the agent use the main tier. With Gemini both tiers default to Flash-Lite, so the routing saving shows up only when Claude keys are used.
+- **Daily budget per school:** checked before every LLM call. Past it, the request falls back to the offline engine instead of failing.
+- **Prompt caching:** automatic caching on Claude requests. In the agent loop the tools and system prompt repeat on every step. Short single-shot prompts are below Claude's minimum cacheable length, so they gain nothing; that is expected.
+- **Not measured yet:** the Claude-side savings. No Anthropic key has been used in development so far.
+
+## Observability (Phase 1.5)
+- **Why traces live in Postgres first:** every AI request becomes an `AiTrace` row, and its LLM calls are `AiUsage` rows linked through AsyncLocalStorage, so no trace id is threaded through function signatures. The admin AI Traces page needs no extra service, and nothing leaves the school's database by default.
+- **Langfuse:** optional export over OTLP/HTTP when keys are set. Langfuse retired its legacy `/api/public/ingestion` endpoint for traces on 2026-11-16, so the exporter targets `/api/public/otel/v1/traces`. It is **untested** because no Langfuse keys have been used.
+- **Feedback:** 👍/👎 is stored on the trace and only the requester can rate it. The admin can filter traces to 👎 to find bad answers.
+- **Prompt versions** (`ask@2`, `gen@2`, `coach@1`, `intent@1`) are recorded on every trace, so a quality change can be traced to a prompt change.
+- **Privacy:** traces store the question and a clipped answer (2,000 characters) for debugging. A real deployment needs a retention policy, which is a Phase 3 item.
 
 ## Known gaps (next phases)
 - No server-side session revocation, no password reset, no email verification.
