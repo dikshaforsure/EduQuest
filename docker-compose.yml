@@ -9,5 +9,12 @@ services:
       - "55492:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+  # Python ML service (Phase 2.1). Only the API calls it; it is published on localhost only.
+  ml:
+    build: ./apps/ml
+    environment:
+      ML_SERVICE_TOKEN: ${ML_SERVICE_TOKEN:-}
+    ports:
+      - "127.0.0.1:8000:8000"
 volumes:
   pgdata:

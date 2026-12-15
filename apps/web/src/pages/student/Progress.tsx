@@ -5,6 +5,7 @@ import { Badge, Card, Empty, Loading, MasteryBar, PageHeader } from "../../compo
 import { GameFrame } from "../../components/GameFrame";
 
 interface MyMastery {
+  engine: "ml" | "local";
   subjects: { id: string; name: string; chapters: { chapter: string; pKnown: number; attempts: number; pNextCorrect: number; mastered: boolean }[] }[];
   recommendation: { subjectName: string; chapter: string; pKnown: number; reason: string; game: Game | null } | null;
 }
@@ -47,6 +48,7 @@ export function StudentProgress() {
                         {c.mastered ? <Badge tone="green">Mastered</Badge> : <span className="text-xs text-slate-500">{c.attempts} answers</span>}
                       </div>
                       <MasteryBar value={c.pKnown} />
+                      <p className="mt-1 text-xs text-slate-500">Chance you get the next question right: {Math.round(c.pNextCorrect * 100)}%</p>
                     </div>
                   ))}
                 </div>
@@ -54,6 +56,7 @@ export function StudentProgress() {
             ))}
         </div>
       )}
+      {any && <p className="mt-4 text-xs text-slate-400">Predictions by {data!.engine === "ml" ? "the ML service" : "the built-in model"}.</p>}
     </>
   );
 }

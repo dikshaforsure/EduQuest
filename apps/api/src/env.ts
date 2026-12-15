@@ -19,6 +19,11 @@ const schema = z.object({
   LANGFUSE_PUBLIC_KEY: z.string().optional(),
   LANGFUSE_SECRET_KEY: z.string().optional(),
   LANGFUSE_HOST: z.string().default("https://cloud.langfuse.com"),
+  // Python ML service (apps/ml). Unset = the API uses its own TypeScript BKT only.
+  ML_SERVICE_URL: z.string().url().optional(),
+  ML_SERVICE_TOKEN: z.string().optional(),
+  // Predictions are a nice-to-have on a page load, so the API waits briefly and then falls back.
+  ML_TIMEOUT_MS: z.coerce.number().int().positive().default(800),
   UPLOAD_DIR: z.string().default("./uploads"),
   NODE_ENV: z.string().default("development"),
 });
