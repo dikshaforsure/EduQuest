@@ -1,10 +1,11 @@
+import { scanUpload } from "../services/scan.js";
 import { Router } from "express";
 import multer from "multer";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "../db.js";
 import { me, requireRole } from "../auth.js";
-import { badRequest, forbidden, notFound, parse } from "../http.js";
+import { HttpError, badRequest, forbidden, notFound, parse } from "../http.js";
 import { assertSubjectAccess } from "../scope.js";
 import { clearAnswerCache } from "../services/answer-cache.js";
 import "../services/ingest.js"; // registers the in-process job runner
@@ -42,6 +43,11 @@ documentsRouter.post("/", requireRole("TEACHER", "ADMIN"), upload.single("file")
   // Check the actual bytes, not just the extension or the browser's MIME type.
   if (file.buffer.subarray(0, 5).toString("latin1") !== "%PDF-") throw badRequest("Only PDF files are supported");
   await assertSubjectAccess(me(req), body.subjectId);
+  const scan = await scanUpload(file.buffer);
+  if (!scan.ok) {
+    req.log.warn({ reason: scan.reason, bytes: file.size }, "upload refused by scan");
+    throw new HttpError(422, `This PDF was not accepted: ${scan.reason}. Save it again as a plain PDF (for example with "Print to PDF") and upload that.`, "UPLOAD_REFUSED");
+  }
 
   const fileKey = `documents/${me(req).schoolId}/${randomUUID()}.pdf`;
   await putObject(fileKey, file.buffer, "application/pdf");

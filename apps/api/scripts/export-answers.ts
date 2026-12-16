@@ -8,7 +8,8 @@
  * The output lands in apps/ml/data/, which is gitignored.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { prisma } from "../src/db.js";
+// A whole-database export for model training, so it reads across schools.
+import { systemPrisma as prisma } from "../src/db.js";
 import { skillKey } from "../src/services/ml.js";
 
 const attempts = await prisma.quizAttempt.findMany({ orderBy: { createdAt: "asc" }, select: { id: true, quizId: true, studentId: true } });

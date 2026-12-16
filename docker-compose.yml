@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: eduquest
       POSTGRES_DB: eduquest
     ports:
-      - "55492:5432"
+      - "127.0.0.1:55492:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
   # Python ML service (Phase 2.1). Only the API calls it; it is published on localhost only.
@@ -50,6 +50,14 @@ services:
   # Prometheus (metrics), Loki (logs) and Grafana on http://localhost:3000. The API, worker and ML
   # service send to it over OTLP/HTTP on 4318 when OTEL_EXPORTER_OTLP_ENDPOINT is set.
   # Grafana's alert emails go to Mailpit. Local development only: anonymous admin access, no TLS.
+  # Virus scanning of uploads (Phase 3.3). Opt-in, because ClamAV needs about 1.5 GB of RAM:
+  # `docker compose --profile scan up -d clamav`, then set CLAMAV_HOST=127.0.0.1 in apps/api/.env.
+  # The first start downloads virus signatures and takes a few minutes.
+  clamav:
+    image: clamav/clamav:stable
+    profiles: ["scan"]
+    ports:
+      - "127.0.0.1:3310:3310"
   otel:
     image: grafana/otel-lgtm:0.43.0
     environment:

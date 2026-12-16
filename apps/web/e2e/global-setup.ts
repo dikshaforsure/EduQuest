@@ -9,6 +9,7 @@ import { E2E } from "./env";
  * 2. Every table is emptied, but only if the database name ends in _e2e or _test, so a wrong
  *    E2E_DATABASE_URL can never wipe a dev or production database.
  * 3. The demo school is loaded with the test password.
+ * The API's role (eduquest_app) is allowed to log in after step 1, as in a real deployment.
  */
 export default function globalSetup() {
   const dbName = new URL(E2E.dbUrl).pathname.slice(1);
@@ -16,9 +17,11 @@ export default function globalSetup() {
 
   const api = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../api");
   const env = { ...process.env, DATABASE_URL: E2E.dbUrl, DEMO_PASSWORD: E2E.password, NODE_ENV: "test" };
-  const run = (cmd: string, input?: string) => execSync(cmd, { cwd: api, env, input, stdio: ["pipe", "pipe", "pipe"] });
+  const run = (cmd: string, input?: string, extra: Record<string, string> = {}) =>
+    execSync(cmd, { cwd: api, env: { ...env, ...extra }, input, stdio: ["pipe", "pipe", "pipe"] });
 
   run("npx prisma migrate deploy");
+  run("npx tsx scripts/db-app-role.ts", undefined, { APP_DATABASE_URL: E2E.appDbUrl });
   run(
     `npx prisma db execute --url "${E2E.dbUrl}" --stdin`,
     `DO $$ DECLARE t text; BEGIN

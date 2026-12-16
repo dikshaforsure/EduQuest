@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { prisma } from "../db.js";
+import { asSystem, prisma } from "../db.js";
 import { hashPassword, me, requireRole } from "../auth.js";
 import { HttpError, badRequest, notFound, parse } from "../http.js";
 import { visibleSubjects } from "../scope.js";
@@ -119,7 +119,9 @@ adminRouter.post("/users", adminOnly, async (req, res) => {
     const found = await prisma.user.count({ where: { id: { in: childIds }, schoolId, role: "STUDENT" } });
     if (found !== childIds.length) throw notFound("Student");
   }
-  if (await prisma.user.findUnique({ where: { email: body.email } })) {
+  // Emails are unique across schools, and row-level security hides other schools' users, so
+  // this check has to look everywhere. It returns only yes/no, never the other account.
+  if (await asSystem(() => prisma.user.count({ where: { email: body.email } }))) {
     throw new HttpError(409, "An account with this email already exists", "CONFLICT");
   }
   const user = await prisma.user.create({

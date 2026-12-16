@@ -5,7 +5,7 @@ import { E2E } from "./e2e/env";
 const inherited = () =>
   Object.fromEntries(
     Object.entries(process.env).filter(
-      (e): e is [string, string] => e[1] !== undefined && !/^(DATABASE_URL|REDIS_URL|S3_|SMTP_URL|ANTHROPIC|GEMINI|ML_SERVICE|OTEL_|SENTRY)/.test(e[0]),
+      (e): e is [string, string] => e[1] !== undefined && !/^((APP_)?DATABASE_URL|REDIS_URL|S3_|SMTP_URL|ANTHROPIC|GEMINI|ML_SERVICE|OTEL_|SENTRY)/.test(e[0]),
     ),
   );
 

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { prisma } from "../db.js";
+import { prisma, transaction } from "../db.js";
 import { me, requireRole } from "../auth.js";
 import { parse } from "../http.js";
 import { assertSubjectAccess } from "../scope.js";
@@ -76,14 +76,14 @@ analyticsRouter.post("/calibrate", async (req, res) => {
   }
   const fit = fit2PL(responses);
   const now = new Date();
-  await prisma.$transaction(
-    fit.items.map((f) =>
-      prisma.question.updateMany({
+  await transaction(async (tx) => {
+    for (const f of fit.items) {
+      await tx.question.updateMany({
         where: { id: f.item, schoolId: me(req).schoolId },
         data: { irtA: f.a, irtB: f.b, irtN: f.n, calibratedAt: now },
-      }),
-    ),
-  );
+      });
+    }
+  });
   req.log.info({ subjectId, items: fit.items.length, responses: responses.length, iterations: fit.iterations }, "irt calibrated");
   res.json({
     calibrated: fit.items.length,

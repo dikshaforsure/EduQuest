@@ -4,6 +4,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 const usedToday = { tokens: 0 };
 vi.mock("../db.js", () => ({
   prisma: {
+    // Names in the school, for PII redaction.
+    user: { findMany: vi.fn(async () => [{ name: "Arjun Kumar" }, { name: "Priya Sharma" }]) },
     aiUsage: {
       create: vi.fn(),
       aggregate: vi.fn(async () => ({ _sum: { inputTokens: usedToday.tokens, outputTokens: 0 } })),
@@ -38,6 +40,22 @@ beforeAll(async () => {
   llm = await import("./llm.js");
 });
 afterEach(() => vi.restoreAllMocks());
+
+describe("PII redaction", () => {
+  it("removes school names, emails and phone numbers before the provider sees the question", async () => {
+    const f = reply(gemini({ answerable: true, answer: "It turns red.", sourceIds: [1] }));
+    await llm.llmAnswer(ctx, "Arjun Kumar asks: mail priya@x.in or call 9876543210, what colour?", chunks);
+    const sent = String((f.mock.calls[0][1] as RequestInit).body);
+    expect(sent).not.toMatch(/Arjun|Kumar|priya@x\.in|9876543210/);
+    expect(sent).toContain("[name] asks: mail [email] or call [phone], what colour?");
+  });
+
+  it("also cleans numbers that came from uploaded material", async () => {
+    const f = reply(gemini({ answerable: true, answer: "It turns red.", sourceIds: [1] }));
+    await llm.llmAnswer(ctx, "What colour?", [{ ...chunks[0], text: "Office phone 9876543210. Blue litmus turns red in acid." }]);
+    expect(String((f.mock.calls[0][1] as RequestInit).body)).not.toContain("9876543210");
+  });
+});
 
 describe("Gemini provider", () => {
   it("is the chain when only a Gemini key is set", () => {

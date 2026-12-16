@@ -1,5 +1,5 @@
 import { UnrecoverableError } from "bullmq";
-import { prisma } from "../db.js";
+import { prisma, transaction } from "../db.js";
 import { logger } from "../logger.js";
 import { chunkPages } from "./chunk.js";
 import { alignInBackground } from "./align.js";
@@ -34,7 +34,7 @@ export async function ingestDocument(documentId: string) {
     );
   }
   const vectors = await embed(chunks.map((c) => c.text), "passage");
-  await prisma.$transaction(
+  await transaction(
     async (tx) => {
       await tx.chunk.deleteMany({ where: { documentId } });
       for (let i = 0; i < chunks.length; i++) {

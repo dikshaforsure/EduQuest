@@ -1,3 +1,4 @@
+import { redactDeep } from "./pii.js";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod/v4";
 import { env } from "../env.js";
@@ -60,6 +61,7 @@ export async function runAgent<T>(
   opts: { system: string; user: string; tools: AgentTool[]; finish: { name: string; description: string; schema: z.ZodType<T> }; maxSteps: number },
   makeAdapters: (user: string) => Adapter[] = (user) => providers().map((p) => (p === "claude" ? claudeAdapter(ctx, user) : geminiAdapter(ctx, user))),
 ): Promise<AgentRun<T>> {
+  // The student's words are redacted by the caller; tool results (passages from uploads) here.
   const adapters = makeAdapters(opts.user);
   if (!adapters.length) throw new HttpError(502, "No AI provider configured", "AI_UNAVAILABLE");
   await checkBudget(ctx.schoolId);
@@ -105,7 +107,7 @@ export async function runAgent<T>(
             }
           }
           steps.push({ tool: call.name, args: call.args, ok });
-          results.push({ id: call.id, name: call.name, output });
+          results.push({ id: call.id, name: call.name, output: redactDeep(output) });
         }
         adapter.addToolResults(results, step + 1 === opts.maxSteps ? `This is your last step: call ${finishTool.name} now.` : undefined);
       }

@@ -69,7 +69,9 @@ describe("sessions", () => {
   });
 
   it("logout clears the cookie", async () => {
-    const res = await as(a.teacher).post("/api/auth/logout");
+    // Its own user: logout revokes every session, which would sign the shared teacher out of later tests.
+    const leaving = await prisma.user.create({ data: { schoolId: a.school.id, role: "TEACHER", name: "Leaving", email: "leaving@a.test", passwordHash: "x" } });
+    const res = await as(leaving).post("/api/auth/logout");
     expect(res.status).toBe(200);
     expect(cookieOf(res)).toMatch(/eq_session=;/);
   });

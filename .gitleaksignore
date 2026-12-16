@@ -1,0 +1,4 @@
+# Reviewed gitleaks findings (Phase 3.3). Both are false positives, so they are ignored by exact fingerprint:
+# storage.ts passes env variable names to the S3 client; helpers.ts holds the integration tests' throwaway password.
+4ce1476ac30da8da3f974bcb8132afa0d93bb832:apps/api/test/integration/helpers.ts:generic-api-key:10
+93cd58d3f5ddbbaba685591ca072c2130e0b240f:apps/api/src/services/storage.ts:generic-api-key:26

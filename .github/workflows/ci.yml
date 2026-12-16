@@ -41,6 +41,17 @@ jobs:
       - name: Dependency audit (high and critical fail, except dated exceptions in security/)
         run: npm run audit
 
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the whole history: a key removed in a later commit is still leaked
+      # Reviewed false positives are listed by fingerprint in .gitleaksignore.
+      - run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.2 git /repo --no-banner --redact
+
   integration:
     name: API integration tests (Postgres)
     runs-on: ubuntu-latest

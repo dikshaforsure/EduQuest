@@ -7,7 +7,7 @@ import { MASTERED } from "./bkt.js";
 import { MIN_RELEVANCE, retrieve } from "./rag.js";
 import { gamesForChapter, stems } from "./recommend.js";
 import { runAgent, tagPrompt, type AgentTool, type Step } from "./agent.js";
-import { PROMPT_VERSIONS, type Provider } from "./llm.js";
+import { PROMPT_VERSIONS, redactUserText, type Provider } from "./llm.js";
 
 /**
  * Study Coach (Phase 1.2): a tool-using agent that turns "help me prepare for my acids test"
@@ -201,7 +201,7 @@ export async function coachWithAgent(st: RunState, message: string): Promise<Coa
   tagPrompt(PROMPT_VERSIONS.coach);
   const run = await runAgent({ schoolId: st.student.schoolId, userId: st.student.id }, {
     system: SYSTEM,
-    user: `Today is ${new Date().toDateString()}.\nStudent's request: ${message}`,
+    user: `Today is ${new Date().toDateString()}.\nStudent's request: ${await redactUserText({ schoolId: st.student.schoolId, userId: st.student.id }, message)}`,
     tools: tools(st),
     finish: { name: "submit_plan", description: "Submit the final revision plan. Call exactly once, at the end.", schema: PlanSchema },
     maxSteps: MAX_STEPS,

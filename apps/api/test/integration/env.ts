@@ -8,11 +8,13 @@ import { inject } from "vitest";
 // no LLM keys (offline engine), no ML service (TypeScript BKT), no SMTP (emails skipped).
 Object.assign(process.env, {
   DATABASE_URL: inject("databaseUrl"),
+  APP_DATABASE_URL: inject("appDatabaseUrl"),
   JWT_SECRET: "integration-test-secret-that-is-long-enough",
   NODE_ENV: "test",
   UPLOAD_DIR: mkdtempSync(path.join(os.tmpdir(), "eduquest-it-")),
   LOG_LEVEL: "silent",
 });
 for (const k of ["REDIS_URL", "S3_BUCKET", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "ML_SERVICE_URL", "SMTP_URL", "OTEL_EXPORTER_OTLP_ENDPOINT", "SENTRY_DSN"]) {
-  delete process.env[k];
+  // Empty, not deleted: Prisma would reload a deleted one from apps/api/.env. env.ts reads empty as unset.
+  process.env[k] = "";
 }

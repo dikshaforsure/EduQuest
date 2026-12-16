@@ -1,4 +1,5 @@
-import { prisma } from "../src/db.js";
+// Aligns content in every school, so it reads across schools.
+import { systemPrisma as prisma } from "../src/db.js";
 import { alignContent, seedOutcomes } from "../src/services/align.js";
 
 /**

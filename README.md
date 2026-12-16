@@ -92,7 +92,10 @@ flowchart LR
   - the LLM is skipped entirely when retrieval finds nothing relevant;
   - token and cost logging per feature.
 - **Graceful degradation:** a provider chain, Claude → Gemini → offline engine. Each provider is used only if its key is set; if one is down, rate-limited or returns invalid output, the next one answers. Both must return the same Zod-validated shape. With no keys, the offline engine (extractive answers, cloze questions) keeps every feature working.
-- **Tenant isolation:** every vector search is filtered by `schoolId` and `subjectId`.
+- **Tenant isolation:** every vector search is filtered by `schoolId` and `subjectId`, and Postgres row-level security keeps each school's rows apart even if a filter is forgotten.
+- **Personal data:** emails, phone, Aadhaar, PAN and card numbers, and the names of people in the school, are removed from text before it is sent to an AI provider.
+
+Security controls, the OWASP Top 10 review and the release checklist are in [docs/SECURITY.md](docs/SECURITY.md). Uploaded PDFs that carry scripts or embedded files are refused; for virus scanning as well, run `docker compose --profile scan up -d clamav` and set `CLAMAV_HOST=127.0.0.1` in `apps/api/.env`.
 
 ## The ML: Bayesian Knowledge Tracing
 
@@ -161,6 +164,7 @@ npm install
 npm run db:up                                  # Postgres + pgvector (55492), Redis (6379), S3 store (8333)
 cp apps/api/.env.example apps/api/.env         # then set JWT_SECRET (32+ chars)
 npm run db:deploy -w apps/api                  # apply migrations
+npm run db:app-role -w apps/api                # let the API's own database role log in (row-level security)
 npm run db:seed -w apps/api                    # 18 ChemAmaze games + demo school
 npm run db:align -w apps/api                   # learning outcomes + align existing content
 npm run dev                                    # API :4000, job worker, web :5173, ML service :8000
@@ -186,7 +190,7 @@ npm run test:ml              # ML service tests
 npm run lint
 npm run typecheck
 npm run audit                # production dependency audit; exceptions are dated in security/
-npm run eval:ai -w apps/api                                     # AI eval, 54 fixed cases -> eval/ai/report-offline.md
+npm run eval:ai -w apps/api                                     # AI eval, 55 fixed cases (54 run offline) -> eval/ai/report-offline.md
 EVAL_MODE=llm npm run eval:ai -w apps/api                       # same cases against Claude/Gemini (keys from apps/api/.env)
 npm run eval:align -w apps/api                                  # alignment eval -> eval/alignment-report.md
 npx tsx apps/api/scripts/measure-cache-threshold.ts             # semantic-cache threshold check

@@ -51,31 +51,33 @@ enum DocStatus {
 }
 
 model School {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   name      String
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
   users     User[]
   classes   Class[]
   subjects  Subject[]
 }
 
 model User {
-  id           String   @id @default(cuid())
-  schoolId     String
-  school       School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  role         Role
-  name         String
-  email        String   @unique
-  passwordHash String
-  classId      String? // students only
-  class        Class?   @relation(fields: [classId], references: [id], onDelete: SetNull)
-  locale       String   @default("en") // "en" | "ta": UI language, also used for emails
-  emailNotifications Boolean @default(true)
-  createdAt    DateTime @default(now())
+  id                 String   @id @default(cuid())
+  schoolId           String
+  school             School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  role               Role
+  name               String
+  email              String   @unique
+  passwordHash       String
+  /// Bumped on sign-out or password change; cookies issued at an older version stop working (Phase 3.3).
+  tokenVersion       Int      @default(0)
+  classId            String? // students only
+  class              Class?   @relation(fields: [classId], references: [id], onDelete: SetNull)
+  locale             String   @default("en") // "en" | "ta": UI language, also used for emails
+  emailNotifications Boolean  @default(true)
+  createdAt          DateTime @default(now())
 
   teaching      TeacherAssignment[]
-  children      ParentLink[]   @relation("ParentOf")
-  parents       ParentLink[]   @relation("ChildOf")
+  children      ParentLink[]        @relation("ParentOf")
+  parents       ParentLink[]        @relation("ChildOf")
   notifications Notification[]
 
   @@index([schoolId, role])
@@ -315,14 +317,14 @@ model AiTrace {
 /// Semantic cache for "Ask my syllabus": a new question close enough to a cached one reuses its answer.
 /// Rows for a subject are cleared whenever that subject's documents change.
 model AnswerCache {
-  id        String                      @id @default(cuid())
+  id        String                     @id @default(cuid())
   schoolId  String
   subjectId String
   question  String
   embedding Unsupported("vector(384)")
   response  Json
-  hits      Int                         @default(0)
-  createdAt DateTime                    @default(now())
+  hits      Int                        @default(0)
+  createdAt DateTime                   @default(now())
 
   @@index([schoolId, subjectId])
 }

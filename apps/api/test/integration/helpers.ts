@@ -2,22 +2,27 @@ import jwt from "jsonwebtoken";
 import request from "supertest";
 import type { Role } from "@eduquest/shared";
 import { createApp } from "../../src/app.js";
+import { PrismaClient } from "@prisma/client";
 import { COOKIE, hashPassword } from "../../src/auth.js";
-import { prisma } from "../../src/db.js";
+// Test setup and assertions look across schools, as the system. The app itself uses the scoped client.
+import { systemPrisma as prisma } from "../../src/db.js";
 
 export { prisma };
+/** The database owner, for what the app role may not do (TRUNCATE, reading pg_class). */
+export const owner = new PrismaClient({ datasourceUrl: process.env.DATABASE_URL });
 export const app = createApp();
 export const PASSWORD = "integration-pass-1";
 
 /** Empties every table, so each test file starts from nothing. Faster than re-running migrations. */
 export async function resetDb() {
-  const rows = await prisma.$queryRaw<{ tablename: string }[]>`
+  const rows = await owner.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`;
-  await prisma.$executeRawUnsafe(`TRUNCATE ${rows.map((r) => `"${r.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`);
+  await owner.$executeRawUnsafe(`TRUNCATE ${rows.map((r) => `"${r.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`);
 }
 
-/** A session cookie for a user, signed the same way the API signs one at login. */
-export const cookieFor = (userId: string) => `${COOKIE}=${jwt.sign({ sub: userId }, process.env.JWT_SECRET!, { expiresIn: "1h" })}`;
+/** A session cookie for a user, signed the same way the API signs one at login (tokenVersion 0). */
+export const cookieFor = (userId: string, v = 0) =>
+  `${COOKIE}=${jwt.sign({ sub: userId, v }, process.env.JWT_SECRET!, { algorithm: "HS256", expiresIn: "1h" })}`;
 
 type Method = "get" | "post" | "patch" | "put" | "delete";
 /** Supertest calls made as a given user: as(teacher).get("/api/subjects"). */

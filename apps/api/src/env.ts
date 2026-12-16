@@ -42,8 +42,38 @@ const schema = z.object({
   MAIL_FROM: z.string().default("EduQuest <no-reply@eduquest.local>"),
   // Public address of the web app, for links in emails.
   APP_URL: z.string().url().default("http://localhost:5173"),
+  // Virus scanning of uploads with ClamAV (Phase 3.3), e.g. `docker compose --profile scan up -d clamav`.
+  // Unset = only the structural PDF check runs. Set but unreachable = uploads are refused.
+  CLAMAV_HOST: z.string().optional(),
+  CLAMAV_PORT: z.coerce.number().int().positive().default(3310),
   NODE_ENV: z.string().default("development"),
 });
 
-export const env = schema.parse(process.env);
+export type Env = z.infer<typeof schema>;
+
+/**
+ * Secrets management (Phase 3.3): settings that are fine on a laptop but must never reach
+ * production. Each problem is a sentence an operator can act on.
+ */
+export function productionProblems(e: Env & { APP_DATABASE_URL?: string }): string[] {
+  const p: string[] = [];
+  if (/change|example|secret|dev|test/i.test(e.JWT_SECRET)) p.push("JWT_SECRET looks like an example value; generate one with `openssl rand -base64 48`");
+  if (!e.APP_DATABASE_URL) p.push("APP_DATABASE_URL is not set; the API must use the eduquest_app role so row-level security applies");
+  for (const k of ["WEB_ORIGIN", "APP_URL"] as const) if (!e[k].startsWith("https://")) p.push(`${k} must be an https:// address`);
+  if (e.S3_BUCKET && (!e.S3_SECRET_KEY || /^eduquest/i.test(e.S3_SECRET_KEY))) p.push("S3_SECRET_KEY is missing or the local default");
+  if (e.ML_SERVICE_URL && !e.ML_SERVICE_TOKEN) p.push("ML_SERVICE_TOKEN must be set when ML_SERVICE_URL is");
+  return p;
+}
+
+// An empty value (`REDIS_URL=` in a .env file) means "not set", not "set to an empty string".
+export const env = schema.parse(Object.fromEntries(Object.entries(process.env).map(([k, v]) => [k, v === "" ? undefined : v])));
 export const isProd = env.NODE_ENV === "production";
+
+if (isProd) {
+  const problems = productionProblems({ ...env, APP_DATABASE_URL: process.env.APP_DATABASE_URL });
+  if (problems.length) {
+    // Printed without any values, so a log never shows a secret.
+    console.error(`Refusing to start in production:\n- ${problems.join("\n- ")}`);
+    process.exit(1);
+  }
+}

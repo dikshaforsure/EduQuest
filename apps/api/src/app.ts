@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { logger } from "./logger.js";
 import { errorHandler, forbidden } from "./http.js";
+import { env } from "./env.js";
 import { me, requireAuth } from "./auth.js";
 import { authRouter } from "./routes/auth.js";
 import { adminRouter } from "./routes/admin.js";
@@ -56,6 +57,19 @@ export function createApp() {
       autoLogging: { ignore: (req) => req.url === "/api/health" },
     }),
   );
+  // CSRF defence in depth (Phase 3.3). The SameSite=Lax cookie already keeps other sites' forms
+  // from sending it; this also refuses a cross-site request that changes data, and covers sibling
+  // subdomains, which count as the same "site" for SameSite.
+  const trusted = new Set([env.WEB_ORIGIN, env.APP_URL].map((u) => new URL(u).origin));
+  app.use("/api", (req, _res, next) => {
+    if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
+    const origin = req.headers.origin;
+    const self = `${req.protocol}://${req.get("host")}`;
+    if (origin ? !trusted.has(origin) && origin !== self : req.headers["sec-fetch-site"] === "cross-site") {
+      throw forbidden("Cross-site request refused");
+    }
+    next();
+  });
   app.use(express.json({ limit: "200kb" }));
   app.use(cookieParser());
 

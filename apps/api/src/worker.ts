@@ -7,6 +7,7 @@ import { reportError } from "./services/sentry.js";
 import { ingestDocument, markFailed } from "./services/ingest.js";
 import { assignmentCreated, dueReminders, weeklySummaries } from "./services/notify.js";
 import { ensureBucket } from "./services/storage.js";
+import { asSystem } from "./db.js";
 
 /** Runs background jobs from Redis (Phase 2.4): `npm run worker -w apps/api`. Needs REDIS_URL. */
 const handlers: { [K in keyof JobMap]: (data: JobMap[K]) => Promise<void> } = {
@@ -34,7 +35,8 @@ const worker = new Worker(
   async (job) => {
     const handler = handlers[job.name as keyof JobMap];
     if (!handler) throw new UnrecoverableError(`Unknown job ${job.name}`);
-    await handler(job.data);
+    // Jobs come from the queue, not a signed-in request, and the timed ones cover every school.
+    await asSystem(() => handler(job.data as never));
   },
   // OCR and embeddings are CPU-heavy; two at a time keeps the machine responsive.
   { connection: redis(), concurrency: 2, telemetry: telemetry() },
@@ -52,7 +54,7 @@ worker.on("failed", async (job, err) => {
   jobRuns.add(1, { job_name: job.name, outcome: final ? "failed" : "retry" });
   // Only the last attempt is an error worth a report; earlier ones may still succeed.
   if (final) reportError(err, { job_name: job.name, job_id: String(job.id) });
-  if (final && job.name === "ingest-document") await markFailed(job.data.documentId, err);
+  if (final && job.name === "ingest-document") await asSystem(() => markFailed(job.data.documentId, err));
 });
 logger.info(`Worker listening on queue "${QUEUE}"`);
 

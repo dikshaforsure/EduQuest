@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import { prisma } from "../db.js";
+import { prisma, transaction } from "../db.js";
 import { me, requireRole } from "../auth.js";
 import { badRequest, forbidden, notFound, parse } from "../http.js";
 import { assertSubjectAccess } from "../scope.js";
@@ -108,7 +108,7 @@ quizzesRouter.post("/:id/attempts", requireRole("STUDENT"), async (req, res) => 
   });
   const score = graded.filter((g) => g.isCorrect).length;
 
-  const attempt = await prisma.$transaction(async (tx) => {
+  const attempt = await transaction(async (tx) => {
     // Serialise submissions per student so concurrent attempts can't lose mastery updates.
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${u.id}))`;
     // Retakes are allowed for practice, but only the first attempt at a quiz counts as evidence:

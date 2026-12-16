@@ -1,4 +1,6 @@
 import { answerProblem } from "./guardrails.js";
+import { redact, redactPatterns } from "./pii.js";
+import { schoolNames } from "./school-names.js";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod/v4";
@@ -213,6 +215,11 @@ async function generate<S extends z.ZodType>(ctx: Ctx, r: GenRequest<S>): Promis
   const chain = providers();
   if (!chain.length) throw new HttpError(502, "No AI provider configured", "AI_UNAVAILABLE");
   await checkBudget(ctx.schoolId);
+  // Last check before text leaves for the provider: no emails, phone, Aadhaar, PAN or card numbers,
+  // whether they came from the user or from uploaded material (Phase 3.3).
+  const scrubbed = redactPatterns(r.user);
+  if (scrubbed.found.length) logger.info({ feature: r.feature, redacted: scrubbed.found }, "PII redacted before LLM call");
+  r = { ...r, user: scrubbed.text };
   const trace = currentTrace();
   if (trace) trace.promptVersion = r.promptVersion;
   let last: unknown;
@@ -240,7 +247,13 @@ const AnswerSchema = z.object({
   sourceIds: z.array(z.number().int()).describe("ids of the <source> blocks the answer relies on"),
 });
 
-export async function llmAnswer(ctx: Ctx, question: string, chunks: RetrievedChunk[]) {
+/** What the user typed, with emails, numbers and the names of people in their school removed. */
+export async function redactUserText(ctx: Ctx, text: string) {
+  return redact(text, await schoolNames(ctx.schoolId)).text;
+}
+
+export async function llmAnswer(ctx: Ctx, rawQuestion: string, chunks: RetrievedChunk[]) {
+  const question = await redactUserText(ctx, rawQuestion);
   const { data, provider } = await generate(ctx, {
     feature: "ask",
     schema: AnswerSchema,
@@ -299,7 +312,8 @@ const IntentSchema = z.object({
 });
 
 /** Cheap gate before the agent runs: off-topic requests never start the expensive tool loop. */
-export async function llmIntent(ctx: Ctx, message: string) {
+export async function llmIntent(ctx: Ctx, rawMessage: string) {
+  const message = await redactUserText(ctx, rawMessage);
   const { data } = await generate(ctx, {
     feature: "coach_intent",
     schema: IntentSchema,

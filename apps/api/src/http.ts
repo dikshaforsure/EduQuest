@@ -42,6 +42,10 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   if (err instanceof HttpError) {
     return res.status(err.status).json({ error: { code: err.code, message: err.message } });
   }
+  // A unique constraint caught a race between two requests: the check passed for both.
+  if ((err as { code?: string }).code === "P2002") {
+    return res.status(409).json({ error: { code: "CONFLICT", message: "That already exists" } });
+  }
   const status = (err as { status?: number }).status;
   if (status && status >= 400 && status < 500) {
     return res.status(status).json({ error: { code: "BAD_REQUEST", message: (err as Error).message } });
