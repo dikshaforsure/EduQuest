@@ -16,6 +16,7 @@
     "typecheck": "npm run typecheck -w apps/api && npm run typecheck -w apps/web",
     "lint": "eslint .",
     "audit": "node scripts/audit.mjs",
+    "db:backup-drill": "node scripts/backup-drill.mjs",
     "test:integration": "npm run test:integration -w apps/api",
     "e2e": "npm run e2e -w apps/web"
   },

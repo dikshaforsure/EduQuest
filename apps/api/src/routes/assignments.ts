@@ -78,16 +78,23 @@ assignmentsRouter.get("/", async (req, res) => {
   const list = await prisma.assignment.findMany({
     where: { schoolId: u.schoolId, ...(u.role === "TEACHER" && { createdById: u.id }) },
     orderBy: { createdAt: "desc" },
-    include: { _count: { select: { completions: true } } },
   });
+  // Counted for these assignments only. Prisma's `_count` here grouped every completion in the
+  // database before joining (38 ms in the load test, and growing with every school): Phase 3.4.
+  const done = await prisma.assignmentCompletion.groupBy({
+    by: ["assignmentId"],
+    where: { assignmentId: { in: list.map((a) => a.id) } },
+    _count: { _all: true },
+  });
+  const completedBy = new Map(done.map((d) => [d.assignmentId, d._count._all]));
   const classes = await prisma.class.findMany({
     where: { id: { in: [...new Set(list.map((a) => a.classId))] } },
     include: { _count: { select: { students: true } } },
   });
   res.json(
-    list.map(({ _count, ...a }) => {
+    list.map((a) => {
       const cls = classes.find((c) => c.id === a.classId);
-      return { ...a, className: cls?.name, completed: _count.completions, students: cls?._count.students ?? 0 };
+      return { ...a, className: cls?.name, completed: completedBy.get(a.id) ?? 0, students: cls?._count.students ?? 0 };
     }),
   );
 });

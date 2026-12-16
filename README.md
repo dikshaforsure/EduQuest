@@ -97,6 +97,8 @@ flowchart LR
 
 Security controls, the OWASP Top 10 review and the release checklist are in [docs/SECURITY.md](docs/SECURITY.md). Uploaded PDFs that carry scripts or embedded files are refused; for virus scanning as well, run `docker compose --profile scan up -d clamav` and set `CLAMAV_HOST=127.0.0.1` in `apps/api/.env`.
 
+Load test results and how to rerun them are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md). Health checks, what happens when Redis, the ML service or the LLM is down, and the backup and restore drill (`npm run db:backup-drill`) are in [docs/OPERATIONS.md](docs/OPERATIONS.md).
+
 ## The ML: Bayesian Knowledge Tracing
 
 Each chapter is a skill. BKT treats "knows it / doesn't know it" as a hidden state with four parameters: prior `P(L0)=0.2`, learn `P(T)=0.15`, guess `P(G)=0.2`, slip `P(S)=0.1`. After each answer:

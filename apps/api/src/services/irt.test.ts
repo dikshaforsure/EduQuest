@@ -21,7 +21,8 @@ function corr(x: number[], y: number[]) {
 }
 
 describe("fit2PL", () => {
-  it("recovers known item parameters from simulated answers", () => {
+  // Fits 20 items on simulated answers: a few seconds of pure maths, more on a busy CI machine.
+  it("recovers known item parameters from simulated answers", { timeout: 20_000 }, () => {
     const r = rng(42);
     const trueB = Array.from({ length: 20 }, (_, i) => -2 + (4 * i) / 19);
     const trueA = Array.from({ length: 20 }, () => 0.6 + 1.6 * r());

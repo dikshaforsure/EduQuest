@@ -14,3 +14,8 @@ blob-report/
 # AI eval run output (Phase 3.2); reports and the baseline are committed.
 eval/ai/results/
 eval/ai/history.jsonl
+
+# Load test (Phase 3.4): generated session cookies and k6 output.
+load/sessions.json
+load/results/
+backups/

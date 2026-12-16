@@ -21,7 +21,8 @@
     "ocr:sample": "tsx scripts/make-scanned-pdf.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "eval:ai": "vitest run --config vitest.eval.config.ts",
-    "db:app-role": "node --env-file-if-exists=.env --import tsx scripts/db-app-role.ts"
+    "db:app-role": "node --env-file-if-exists=.env --import tsx scripts/db-app-role.ts",
+    "load:seed": "node --env-file-if-exists=.env --import tsx scripts/load-seed.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "latest",

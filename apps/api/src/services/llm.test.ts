@@ -122,3 +122,18 @@ describe("Gemini provider", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+describe("AI health for the readiness check", () => {
+  it("is degraded after the provider fails and ok again after it answers", async () => {
+    reply(gemini({ answerable: true, answer: "It turns red.", sourceIds: [1] }));
+    await llm.llmAnswer(ctx, "What colour?", chunks);
+    expect(llm.aiHealth()).toEqual({ providers: ["gemini"], failing: [], status: "ok" });
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("fetch failed"));
+    await expect(llm.llmAnswer(ctx, "What colour?", chunks)).rejects.toMatchObject({ code: "AI_UNAVAILABLE" });
+    expect(llm.aiHealth()).toMatchObject({ failing: ["gemini"], status: "degraded" });
+    reply(gemini({ answerable: true, answer: "It turns red.", sourceIds: [1] }));
+    await llm.llmAnswer(ctx, "What colour?", chunks);
+    expect(llm.aiHealth().status).toBe("ok");
+  });
+});
+

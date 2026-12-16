@@ -25,7 +25,12 @@ export const redis = () => new Redis(env.REDIS_URL!, { maxRetriesPerRequest: nul
  * span for a job continues the trace of the request that queued it. A no-op while telemetry is off.
  */
 export const telemetry = () => new BullMQOtel({ tracerName: "eduquest" });
-const queue = env.REDIS_URL ? new Queue(QUEUE, { connection: redis(), telemetry: telemetry() }) : null;
+// The API's side of the queue fails fast (Phase 3.4): with Redis down, ioredis would otherwise hold
+// every add() until Redis came back, and an upload would hang. The worker keeps the patient connection.
+const queueConn = env.REDIS_URL ? new Redis(env.REDIS_URL, { maxRetriesPerRequest: 1, enableOfflineQueue: false, connectTimeout: 2_000 }) : null;
+queueConn?.on("error", () => {}); // reported through the queue's own error event below
+const queue = queueConn ? new Queue(QUEUE, { connection: queueConn, telemetry: telemetry() }) : null;
+queue?.on("error", (err) => logger.warn({ err: err.message }, "job queue connection problem"));
 export const queueKind = queue ? "bullmq" : "inline";
 
 type Runner = { [K in keyof JobMap]: (data: JobMap[K]) => Promise<void> };
@@ -33,14 +38,40 @@ const inline: Partial<Runner> = {};
 /** The in-process fallback; each job module registers its own jobs, to avoid import cycles. */
 export const registerInline = (r: Partial<Runner>) => Object.assign(inline, r);
 
-export async function enqueue<K extends keyof JobMap>(name: K, data: JobMap[K]) {
+export async function enqueue<K extends keyof JobMap>(name: K, data: JobMap[K]): Promise<"queued" | "inline"> {
   if (queue) {
-    await queue.add(name, data, { attempts: 3, backoff: { type: "exponential", delay: 5_000 }, removeOnComplete: 500, removeOnFail: 500 });
-    return;
+    try {
+      await withTimeout(
+        queue.add(name, data, { attempts: 3, backoff: { type: "exponential", delay: 5_000 }, removeOnComplete: 500, removeOnFail: 500 }),
+        3_000,
+      );
+      return "queued";
+    } catch (err) {
+      // Redis is down (Phase 3.4): do the job here rather than lose it or keep the user waiting.
+      logger.warn({ err: (err as Error).message, job: name }, "queue unavailable, running the job in the API process");
+    }
   }
   // No Redis: run now, in the background, like Phase 0 did.
   const run = inline[name] as ((d: JobMap[K]) => Promise<void>) | undefined;
   void run?.(data).catch((err) => logger.error({ err, job: name }, "inline job failed"));
+  return "inline";
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`timed out after ${ms} ms`)), ms);
+    p.then((v) => (clearTimeout(t), resolve(v)), (e) => (clearTimeout(t), reject(e)));
+  });
+}
+
+/** For the readiness check: can the API reach Redis right now? null when there is no queue. */
+export async function queueReachable(): Promise<boolean | null> {
+  if (!queueConn) return null;
+  try {
+    return (await withTimeout(queueConn.ping(), 1_000)) === "PONG";
+  } catch {
+    return false;
+  }
 }
 
 /**

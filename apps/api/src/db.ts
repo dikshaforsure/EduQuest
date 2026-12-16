@@ -71,10 +71,15 @@ export const systemPrisma = scoped(() => SYSTEM);
  */
 export function transaction<T>(fn: (tx: Prisma.TransactionClient) => Promise<T>, opts?: { timeout?: number }): Promise<T> {
   const t = tenant.getStore();
-  return base.$transaction(async (tx) => {
-    if (t) await tx.$executeRaw`SELECT set_config('app.school_id', ${schoolOf(t)}, true), set_config('app.bypass_rls', ${bypassOf(t)}, true)`;
-    return fn(tx);
-  }, opts);
+  return base.$transaction(
+    async (tx) => {
+      if (t) await tx.$executeRaw`SELECT set_config('app.school_id', ${schoolOf(t)}, true), set_config('app.bypass_rls', ${bypassOf(t)}, true)`;
+      return fn(tx);
+    },
+    // Prisma's defaults (2 s to get a connection, 5 s to finish) made quiz submissions fail with
+    // P2028 when the server was busy in the load test (Phase 3.4). A late submission beats a lost one.
+    { maxWait: 10_000, timeout: 15_000, ...opts },
+  );
 }
 
 /** True if the connected role skips RLS (superuser or BYPASSRLS), so isolation is not enforced. */

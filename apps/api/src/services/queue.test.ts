@@ -13,3 +13,10 @@ describe("queue without Redis", () => {
     expect(run).toHaveBeenCalledWith({ documentId: "d1" });
   });
 });
+
+describe("readiness without Redis", () => {
+  it("has no queue to check", async () => {
+    const { queueReachable } = await import("./queue.js");
+    expect(await queueReachable()).toBeNull();
+  });
+});

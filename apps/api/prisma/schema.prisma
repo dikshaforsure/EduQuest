@@ -81,6 +81,7 @@ model User {
   notifications Notification[]
 
   @@index([schoolId, role])
+  @@index([classId, role])
 }
 
 model Class {
@@ -195,6 +196,7 @@ model Assignment {
   completions AssignmentCompletion[]
 
   @@index([classId])
+  @@index([createdById, createdAt])
 }
 
 model AssignmentCompletion {
@@ -312,6 +314,7 @@ model AiTrace {
   createdAt       DateTime @default(now())
 
   @@index([schoolId, createdAt])
+  @@index([userId, createdAt])
 }
 
 /// Semantic cache for "Ask my syllabus": a new question close enough to a cached one reuses its answer.

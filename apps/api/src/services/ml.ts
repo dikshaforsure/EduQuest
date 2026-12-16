@@ -47,6 +47,8 @@ async function call<T>(path: string, body: unknown, schema: z.ZodType<T>): Promi
 
 /** For tests. */
 export const resetMlClient = () => downUntil.clear();
+/** For the readiness check: off, ok, or degraded while a call is in its cool-down after a failure. */
+export const mlHealth = () => (!env.ML_SERVICE_URL ? "off" : [...downUntil.values()].some((t) => Date.now() < t) ? "degraded" : "ok");
 
 export async function predictKnowledge(events: { skill: string; correct: boolean }[]) {
   if (!events.length) return null;

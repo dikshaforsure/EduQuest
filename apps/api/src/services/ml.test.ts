@@ -4,7 +4,7 @@ vi.mock("../env.js", () => ({ env: { ML_SERVICE_URL: "http://ml.test", ML_SERVIC
 vi.mock("../db.js", () => ({ prisma: {} }));
 vi.mock("../logger.js", () => ({ logger: { warn: vi.fn() } }));
 
-const { predictKnowledge, resetMlClient } = await import("./ml.js");
+const { mlHealth, predictKnowledge, resetMlClient } = await import("./ml.js");
 
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
 
@@ -43,5 +43,14 @@ describe("ML client", () => {
     vi.stubGlobal("fetch", fetchMock);
     expect(await predictKnowledge([])).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("reports degraded to the readiness check while in its cool-down, then ok again", async () => {
+    expect(mlHealth()).toBe("ok");
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("ECONNREFUSED"); }));
+    await predictKnowledge([{ skill: "x", correct: true }]);
+    expect(mlHealth()).toBe("degraded");
+    resetMlClient();
+    expect(mlHealth()).toBe("ok");
   });
 });

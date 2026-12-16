@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { createSecretKey } from "node:crypto";
 import jwt from "jsonwebtoken";
 import argon2 from "argon2";
 import type { Role } from "@eduquest/shared";
@@ -35,6 +36,10 @@ export const dummyPasswordHash = () => (dummyHash ??= argon2.hash("not-a-real-pa
 
 // Pinned, so a token signed with another algorithm (or "none") is never accepted.
 const ALG = "HS256" as const;
+// Built once (Phase 3.4). Given the secret as a string, jsonwebtoken first tries to read it as a
+// public key on every call and fails before using it as a shared secret. In the load test that
+// failed attempt was 11% of the API's CPU.
+const KEY = createSecretKey(Buffer.from(env.JWT_SECRET, "utf8"));
 interface SessionClaims {
   sub: string;
   /** User.tokenVersion when the cookie was issued. */
@@ -47,7 +52,7 @@ export function sessionCookieOptions() {
 
 export function setSession(res: Response, user: { id: string; tokenVersion: number }) {
   const claims: SessionClaims = { sub: user.id, v: user.tokenVersion };
-  const token = jwt.sign(claims, env.JWT_SECRET, { algorithm: ALG, expiresIn: "7d" });
+  const token = jwt.sign(claims, KEY, { algorithm: ALG, expiresIn: "7d" });
   res.cookie(COOKIE, token, { ...sessionCookieOptions(), maxAge: MAX_AGE_MS });
 }
 
@@ -55,7 +60,7 @@ export function setSession(res: Response, user: { id: string; tokenVersion: numb
 export function readSession(token: string | undefined, ignoreExpiration = false): SessionClaims | null {
   if (!token) return null;
   try {
-    const c = jwt.verify(token, env.JWT_SECRET, { algorithms: [ALG], ignoreExpiration }) as Partial<SessionClaims>;
+    const c = jwt.verify(token, KEY, { algorithms: [ALG], ignoreExpiration }) as Partial<SessionClaims>;
     return typeof c.sub === "string" && typeof c.v === "number" ? { sub: c.sub, v: c.v } : null;
   } catch {
     return null;

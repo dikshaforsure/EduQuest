@@ -210,6 +210,16 @@ async function callGemini<S extends z.ZodType>(ctx: Ctx, r: GenRequest<S>): Prom
   }
 }
 
+// When each provider last failed, for the readiness check (Phase 3.4). Cleared on its next success.
+const lastFailure = new Map<Provider, number>();
+const RECENT_MS = 5 * 60 * 1000;
+/** Configured providers, and which of them failed in the last five minutes. */
+export function aiHealth() {
+  const now = Date.now();
+  const failing = providers().filter((p) => now - (lastFailure.get(p) ?? 0) < RECENT_MS);
+  return { providers: providers(), failing, status: !providers().length ? "offline" : failing.length === providers().length ? "degraded" : "ok" };
+}
+
 /** Try each configured provider in order; move on only for errors where another provider may succeed. */
 async function generate<S extends z.ZodType>(ctx: Ctx, r: GenRequest<S>): Promise<{ data: z.infer<S>; provider: Provider }> {
   const chain = providers();
@@ -231,9 +241,11 @@ async function generate<S extends z.ZodType>(ctx: Ctx, r: GenRequest<S>): Promis
         { "gen_ai.system": p === "claude" ? "anthropic" : "gemini", "gen_ai.operation.name": "chat", "gen_ai.request.model": modelFor(p, r.tier), "eduquest.feature": r.feature },
         () => (p === "claude" ? callClaude(ctx, r) : callGemini(ctx, r)),
       );
+      lastFailure.delete(p);
       return { data, provider: p };
     } catch (err) {
       if (!isFallbackError(err)) throw err;
+      if ((err as HttpError).code !== "AI_BUDGET") lastFailure.set(p, Date.now());
       logger.warn({ provider: p, code: (err as HttpError).code }, "AI provider failed, trying next");
       last = err;
     }

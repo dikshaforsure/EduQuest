@@ -11,6 +11,10 @@ import { fileURLToPath } from "node:url";
 import { logger } from "./logger.js";
 import { errorHandler, forbidden } from "./http.js";
 import { env } from "./env.js";
+import { base } from "./db.js";
+import { queueReachable } from "./services/queue.js";
+import { mlHealth } from "./services/ml.js";
+import { aiHealth } from "./services/llm.js";
 import { me, requireAuth } from "./auth.js";
 import { authRouter } from "./routes/auth.js";
 import { adminRouter } from "./routes/admin.js";
@@ -73,7 +77,26 @@ export function createApp() {
   app.use(express.json({ limit: "200kb" }));
   app.use(cookieParser());
 
+  // Liveness: the process is up. Cheap, touches nothing.
   app.get("/api/health", (_req, res) => res.json({ ok: true }));
+  // Readiness (Phase 3.4), for a load balancer or an uptime check: 503 only when the database is
+  // unreachable, since nothing works without it. Redis, the ML service and the AI providers have
+  // fallbacks, so their problems show as "degraded" while the app keeps serving.
+  app.get("/api/health/ready", async (_req, res) => {
+    const database = await Promise.race([
+      base.$queryRaw`SELECT 1`.then(() => "ok" as const),
+      new Promise<"down">((r) => setTimeout(() => r("down"), 2_000)),
+    ]).catch(() => "down" as const);
+    const q = await queueReachable();
+    const checks = {
+      database,
+      queue: q === null ? "inline" : q ? "ok" : "degraded",
+      ml: mlHealth(),
+      ai: aiHealth().status,
+    };
+    const status = database === "down" ? "down" : Object.values(checks).includes("degraded") ? "degraded" : "ok";
+    res.status(database === "down" ? 503 : 200).json({ status, checks });
+  });
   app.use("/api/auth", authRouter);
 
   // Everything below needs a signed-in user.

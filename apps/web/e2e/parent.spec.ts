@@ -8,7 +8,10 @@ test("the parent sees their child's week in their saved language, and can switch
   await expect(page.getByRole("button", { name: "வெளியேறு" })).toBeVisible();
 
   const lang = page.getByRole("group", { name: /Language|மொழி/ });
+  // The page switches at once and saves to the account after; wait for the save before signing out.
+  const saved = page.waitForResponse((r) => r.url().endsWith("/api/auth/me") && r.request().method() === "PATCH");
   await lang.getByRole("button", { name: "English" }).click();
+  expect((await saved).ok()).toBe(true);
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "My Children" })).toBeVisible();
   await expect(page.getByText("Days active")).toBeVisible();
