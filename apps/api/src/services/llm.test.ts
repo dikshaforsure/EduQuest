@@ -2,8 +2,11 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 // Gemini-only chain, no database: usage logging is mocked.
 const usedToday = { tokens: 0 };
+// The school's AI settings (Phase 3.5); null means a school row with the defaults.
+const school: { current: { llmEnabled: boolean; studentAiEnabled: boolean; aiDailyTokens: number | null } | null } = { current: null };
 vi.mock("../db.js", () => ({
   prisma: {
+    school: { findUnique: vi.fn(async () => school.current) },
     // Names in the school, for PII redaction.
     user: { findMany: vi.fn(async () => [{ name: "Arjun Kumar" }, { name: "Priya Sharma" }]) },
     aiUsage: {
@@ -137,3 +140,36 @@ describe("AI health for the readiness check", () => {
   });
 });
 
+describe("the school's AI settings (Phase 3.5)", () => {
+  afterEach(() => {
+    school.current = null;
+    usedToday.tokens = 0;
+  });
+
+  it("with outside AI turned off, nothing is sent and the caller falls back", async () => {
+    school.current = { llmEnabled: false, studentAiEnabled: true, aiDailyTokens: null };
+    const f = reply(gemini({ answerable: true, answer: "It turns red.", sourceIds: [1] }));
+    const err = await llm.llmAnswer(ctx, "What colour?", chunks).catch((e) => e);
+    expect(err).toMatchObject({ code: "AI_OFF", status: 403 });
+    expect(llm.isFallbackError(err)).toBe(true);
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("uses the school's own daily budget instead of the server default", async () => {
+    school.current = { llmEnabled: true, studentAiEnabled: true, aiDailyTokens: 50 };
+    usedToday.tokens = 60; // under the server default of 1000, over this school's 50
+    const f = reply(gemini({ answerable: true, answer: "It turns red.", sourceIds: [1] }));
+    await expect(llm.llmAnswer(ctx, "What colour?", chunks)).rejects.toMatchObject({ code: "AI_BUDGET" });
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("a school turning AI off does not count as a provider outage", async () => {
+    school.current = { llmEnabled: false, studentAiEnabled: true, aiDailyTokens: null };
+    await llm.llmAnswer(ctx, "What colour?", chunks).catch(() => undefined);
+    expect(llm.aiHealth().failing).toEqual([]);
+  });
+
+  it("reads the defaults when the school has set nothing", async () => {
+    expect(await llm.schoolAi("s")).toEqual({ llmEnabled: true, studentAiEnabled: true, dailyLimit: 1000 });
+  });
+});

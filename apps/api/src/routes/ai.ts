@@ -8,9 +8,9 @@ import { me, requireRole } from "../auth.js";
 import { badRequest, cleanText, notFound, parse } from "../http.js";
 import { logger } from "../logger.js";
 import { assertSubjectAccess } from "../scope.js";
-import { env } from "../env.js";
 import { MIN_RELEVANCE, embedQuery, retrieve, type RetrievedChunk } from "../services/rag.js";
-import { aiMode, isFallbackError, llmAnswer, llmQuestions, tokensToday, type AiMode } from "../services/llm.js";
+import { aiMode, isFallbackError, llmAnswer, llmQuestions, schoolAi, tokensToday, type AiMode } from "../services/llm.js";
+import { requireStudentAi } from "../scope.js";
 import { cachedAnswer, storeAnswer } from "../services/answer-cache.js";
 import { withTrace } from "../services/trace.js";
 import { difficultyBand } from "../services/irt.js";
@@ -34,7 +34,7 @@ const aiLimiter = rateLimit({
 
 const NOT_FOUND = "I couldn't find this in your class material. Try rephrasing, or ask your teacher to upload notes on this topic.";
 
-aiRouter.post("/ask", aiLimiter, async (req, res) => {
+aiRouter.post("/ask", aiLimiter, requireStudentAi, async (req, res) => {
   const body = parse(z.object({ subjectId: z.string(), question: z.string().max(500).transform(cleanText).pipe(z.string().min(3)) }), req.body);
   const u = me(req);
   await assertSubjectAccess(u, body.subjectId);
@@ -193,7 +193,7 @@ aiRouter.post("/generate-questions", requireRole("TEACHER"), aiLimiter, async (r
 aiRouter.get("/usage", requireRole("ADMIN"), async (req, res) => {
   const schoolId = me(req).schoolId;
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  const [total, byFeature, byModel, today, cacheHits, llmAsks, ratings] = await Promise.all([
+  const [total, byFeature, byModel, today, cacheHits, llmAsks, ratings, policy] = await Promise.all([
     prisma.aiUsage.aggregate({ where: { schoolId, createdAt: { gte: since } }, _sum: { inputTokens: true, outputTokens: true, costUsd: true }, _count: true }),
     prisma.aiUsage.groupBy({
       by: ["feature"],
@@ -210,14 +210,15 @@ aiRouter.get("/usage", requireRole("ADMIN"), async (req, res) => {
       _count: true,
     }),
     prisma.aiTrace.groupBy({ by: ["rating"], where: { schoolId, rating: { not: null }, createdAt: { gte: since } }, _count: true }),
+    schoolAi(schoolId),
   ]);
   const avgAskTokens = (llmAsks._avg.inputTokens ?? 0) + (llmAsks._avg.outputTokens ?? 0);
   res.json({
-    mode: aiMode(),
+    mode: policy.llmEnabled ? aiMode() : "offline",
     last30Days: { calls: total._count, inputTokens: total._sum.inputTokens ?? 0, outputTokens: total._sum.outputTokens ?? 0, costUsd: total._sum.costUsd ?? 0 },
     byFeature: byFeature.map((f) => ({ feature: f.feature, calls: f._count, ...f._sum })),
     byModel: byModel.map((m) => ({ model: m.model, calls: m._count })),
-    budget: { tokensToday: today, dailyLimit: env.AI_DAILY_TOKENS_PER_SCHOOL },
+    budget: { tokensToday: today, dailyLimit: policy.dailyLimit, llmEnabled: policy.llmEnabled },
     cache: {
       hits: cacheHits,
       llmAnswers: llmAsks._count,

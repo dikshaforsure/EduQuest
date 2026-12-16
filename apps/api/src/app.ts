@@ -9,7 +9,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { logger } from "./logger.js";
-import { errorHandler, forbidden } from "./http.js";
+import { HttpError, errorHandler, forbidden } from "./http.js";
 import { env } from "./env.js";
 import { base } from "./db.js";
 import { queueReachable } from "./services/queue.js";
@@ -28,6 +28,7 @@ import { masteryRouter } from "./routes/mastery.js";
 import { analyticsRouter } from "./routes/analytics.js";
 import { coachRouter } from "./routes/coach.js";
 import { notificationsRouter } from "./routes/notifications.js";
+import { feedbackRouter } from "./routes/feedback.js";
 import { parentRouter } from "./routes/parent.js";
 
 export function createApp() {
@@ -103,10 +104,17 @@ export function createApp() {
   app.use("/api", requireAuth);
   // Parents only ever see their own children's progress and their notifications. Fencing them here
   // means no other route has to remember that a non-student is not necessarily staff.
+  // Nothing else until the current privacy notice is accepted (Phase 3.5). The sign-in routes above
+  // stay open, so the app can show the notice and record the answer.
   app.use("/api", (req, _res, next) => {
-    if (me(req).role === "PARENT" && !/^\/(parent|notifications)(\/|$)/.test(req.path)) throw forbidden("Parents can only use the parent pages");
+    if (!me(req).privacyAccepted) throw new HttpError(403, "Please read and accept the privacy notice first", "PRIVACY_NOT_ACCEPTED");
     next();
   });
+  app.use("/api", (req, _res, next) => {
+    if (me(req).role === "PARENT" && !/^\/(parent|notifications|feedback)(\/|$)/.test(req.path)) throw forbidden("Parents can only use the parent pages");
+    next();
+  });
+  app.use("/api/feedback", feedbackRouter);
   app.use("/api/parent", parentRouter);
   app.use("/api/notifications", notificationsRouter);
   app.use("/api", adminRouter);

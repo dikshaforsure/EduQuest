@@ -6,6 +6,7 @@ import { jobDuration, jobRuns } from "./services/otel.js";
 import { reportError } from "./services/sentry.js";
 import { ingestDocument, markFailed } from "./services/ingest.js";
 import { assignmentCreated, dueReminders, weeklySummaries } from "./services/notify.js";
+import { applyRetention } from "./services/retention.js";
 import { ensureBucket } from "./services/storage.js";
 import { asSystem } from "./db.js";
 
@@ -15,6 +16,7 @@ const handlers: { [K in keyof JobMap]: (data: JobMap[K]) => Promise<void> } = {
   "assignment-created": ({ assignmentId }) => assignmentCreated(assignmentId),
   "due-reminders": async () => logger.info(await dueReminders(), "due reminders"),
   "weekly-summaries": async () => logger.info(await weeklySummaries(), "weekly summaries"),
+  retention: async () => logger.info(await applyRetention(), "retention clean-up"),
 };
 
 if (!env.REDIS_URL) {

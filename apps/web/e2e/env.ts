@@ -34,6 +34,8 @@ export const E2E = {
     APP_URL: `http://localhost:${webPort}`,
     UPLOAD_DIR: mkdtempSync(path.join(os.tmpdir(), "eduquest-e2e-")),
     LOG_LEVEL: "warn",
+    // The suite signs in more than 20 times from one machine in 15 minutes.
+    LOGIN_RATE_LIMIT: "200",
     NODE_ENV: "test",
   } as Record<string, string>,
 };

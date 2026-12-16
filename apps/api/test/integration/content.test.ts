@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { PRIVACY_VERSION } from "@eduquest/shared";
 import { as, makeSchool, prisma, resetDb, type School } from "./helpers.js";
 
 /**
@@ -113,7 +114,7 @@ describe("games", () => {
 
   it("a teacher can delete only their own game", async () => {
     const mine = (await as(s.teacher).post("/api/games").send({ title: "Mine", board: "CBSE", grade: 7, subject: "Science", chapter: "X", embed: "https://wordwall.net/embed/mine0000000000000000000000000001" })).body;
-    const t2 = await prisma.user.create({ data: { schoolId: s.school.id, role: "TEACHER", name: "T2", email: "t2@c.test", passwordHash: "x" } });
+    const t2 = await prisma.user.create({ data: { schoolId: s.school.id, role: "TEACHER", name: "T2", email: "t2@c.test", passwordHash: "x", privacyVersion: PRIVACY_VERSION } });
     expect((await as(t2).delete(`/api/games/${mine.id}`)).status).toBe(404);
     expect((await as(s.teacher).delete(`/api/games/${mine.id}`)).status).toBe(200);
   });

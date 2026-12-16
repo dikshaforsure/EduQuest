@@ -17,6 +17,11 @@ test("the admin adds a teacher, who can then sign in", async ({ page }) => {
   await page.getByLabel("Password").fill("meena-pass-1");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/teacher/);
+  // A new account sees the privacy notice first (Phase 3.5), and the app only after accepting it.
+  await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+  await page.getByRole("button", { name: "I have read this and agree" }).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 });
 
 test("the admin dashboard and AI traces pages load", async ({ page }) => {

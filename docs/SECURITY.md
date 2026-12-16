@@ -25,7 +25,7 @@ Go through this before every deployment to a school.
 - [ ] ClamAV runs next to the API and `CLAMAV_HOST` is set (recommended for pilots).
 - [ ] Postgres, Redis and object storage are reachable only from the app's private network. In docker-compose every port is bound to 127.0.0.1.
 - [ ] Backups are encrypted, and `npm run db:backup-drill` has passed since the last schema change ([OPERATIONS.md](OPERATIONS.md)).
-- [ ] The privacy page and retention settings are in place (Phase 3.5).
+- [ ] The school's AI and retention settings are agreed and set, and the parent consent forms are collected ([PRIVACY.md](PRIVACY.md), [PILOT_GUIDE.md](PILOT_GUIDE.md)).
 
 ## OWASP Top 10
 

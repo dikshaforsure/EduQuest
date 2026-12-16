@@ -5,6 +5,9 @@ import { hashPassword, me, requireRole } from "../auth.js";
 import { HttpError, badRequest, notFound, parse } from "../http.js";
 import { visibleSubjects } from "../scope.js";
 import { dueReminders, weeklySummaries } from "../services/notify.js";
+import { applyRetention } from "../services/retention.js";
+import { env } from "../env.js";
+import type { SchoolSettings } from "@eduquest/shared";
 
 /** School structure: classes, subjects, people, teacher-subject links. Admin writes; others read their slice. */
 export const adminRouter = Router();
@@ -90,6 +93,7 @@ adminRouter.get("/users", adminOnly, async (req, res) => {
       class: { select: { name: true } },
       teaching: { select: { id: true, subject: { select: { id: true, name: true, class: { select: { name: true } } } } } },
       children: { select: { student: { select: { id: true, name: true } } } },
+      privacyAcceptedAt: true,
     },
     orderBy: { name: "asc" },
   });
@@ -137,6 +141,42 @@ adminRouter.post("/users", adminOnly, async (req, res) => {
     select: { id: true, name: true, email: true, role: true, classId: true },
   });
   res.status(201).json(user);
+});
+
+/**
+ * Corrects a person's details (Phase 3.5): a parent or student may ask the school to fix their name
+ * or email, a student who changes section moves class, and someone who forgot their password gets a
+ * new one. The role is not changed here.
+ */
+adminRouter.patch("/users/:id", adminOnly, async (req, res) => {
+  const body = parse(
+    z
+      .object({
+        name: z.string().trim().min(2).max(80),
+        email: z.string().trim().toLowerCase().email(),
+        classId: z.string(),
+        // For someone who forgot theirs: a new initial password, and every session of theirs ends.
+        password: z.string().min(8).max(128),
+      })
+      .partial(),
+    req.body,
+  );
+  const schoolId = me(req).schoolId;
+  const user = await prisma.user.findFirst({ where: { id: req.params.id, schoolId }, select: { role: true } });
+  if (!user) throw notFound("User");
+  if (body.classId !== undefined) {
+    if (user.role !== "STUDENT") throw badRequest("Only students belong to a class");
+    if (!(await prisma.class.findFirst({ where: { id: body.classId, schoolId } }))) throw notFound("Class");
+  }
+  // A taken email is a unique-constraint error, which the error handler turns into a 409.
+  const { password, ...details } = body;
+  const updated = await prisma.user.update({
+    where: { id: req.params.id },
+    data: { ...details, ...(password && { passwordHash: await hashPassword(password), tokenVersion: { increment: 1 } }) },
+    select: { id: true, name: true, email: true, classId: true },
+  });
+  if (password) req.log.info({ subject: updated.id }, "password reset by admin");
+  res.json(updated);
 });
 
 adminRouter.delete("/users/:id", adminOnly, async (req, res) => {
@@ -190,7 +230,60 @@ adminRouter.get("/stats", adminOnly, async (req, res) => {
  * Redis. Reminders and summaries are deduplicated, so running one twice sends nothing twice.
  */
 adminRouter.post("/jobs/:name", adminOnly, async (req, res) => {
-  const name = z.enum(["due-reminders", "weekly-summaries"]).parse(req.params.name);
-  const schoolId = me(req).schoolId; // only this school's parents and students
-  res.json(name === "due-reminders" ? await dueReminders(new Date(), schoolId) : await weeklySummaries(new Date(), schoolId));
+  const name = z.enum(["due-reminders", "weekly-summaries", "retention"]).parse(req.params.name);
+  const schoolId = me(req).schoolId; // only this school's parents, students and records
+  const run = { "due-reminders": dueReminders, "weekly-summaries": weeklySummaries, retention: applyRetention }[name];
+  res.json(await run(new Date(), schoolId));
+});
+
+/** The school's AI and retention settings (Phase 3.5). */
+const settingsSelect = { llmEnabled: true, studentAiEnabled: true, aiDailyTokens: true, aiLogDays: true } as const;
+adminRouter.get("/school/settings", adminOnly, async (req, res) => {
+  const s: SchoolSettings = await prisma.school.findUniqueOrThrow({ where: { id: me(req).schoolId }, select: settingsSelect });
+  res.json({ ...s, defaultDailyTokens: env.AI_DAILY_TOKENS_PER_SCHOOL });
+});
+
+adminRouter.patch("/school/settings", adminOnly, async (req, res) => {
+  const body = parse(
+    z
+      .object({
+        llmEnabled: z.boolean(),
+        studentAiEnabled: z.boolean(),
+        aiDailyTokens: z.number().int().min(0).max(10_000_000).nullable(),
+        aiLogDays: z.number().int().min(7).max(365),
+      })
+      .partial(),
+    req.body,
+  );
+  const s: SchoolSettings = await prisma.school.update({ where: { id: me(req).schoolId }, data: body, select: settingsSelect });
+  req.log.info({ changed: Object.keys(body) }, "school settings changed");
+  res.json({ ...s, defaultDailyTokens: env.AI_DAILY_TOKENS_PER_SCHOOL });
+});
+
+/**
+ * Everything EduQuest holds about one person, as JSON (Phase 3.5). For a parent's or a student's
+ * request to see their data: the school answers it, since the school decides what is collected.
+ * The password hash and session version are left out.
+ */
+adminRouter.get("/users/:id/export", adminOnly, async (req, res) => {
+  const user = await prisma.user.findFirst({
+    where: { id: req.params.id, schoolId: me(req).schoolId },
+    select: {
+      id: true, name: true, email: true, role: true, locale: true, emailNotifications: true, createdAt: true,
+      privacyVersion: true, privacyAcceptedAt: true,
+      class: { select: { name: true, grade: true, board: true } },
+      children: { select: { student: { select: { id: true, name: true } } } },
+      parents: { select: { parent: { select: { id: true, name: true } } } },
+      attempts: { select: { id: true, quizId: true, score: true, total: true, createdAt: true }, orderBy: { createdAt: "asc" } },
+      answers: { select: { attemptId: true, questionId: true, chapter: true, selectedIndex: true, isCorrect: true, answeredAt: true }, orderBy: { answeredAt: "asc" } },
+      mastery: { select: { subjectId: true, chapter: true, pKnown: true, attempts: true, updatedAt: true } },
+      completions: { select: { assignmentId: true, completedAt: true } },
+      notifications: { select: { kind: true, values: true, readAt: true, emailedAt: true, createdAt: true } },
+      aiTraces: { select: { feature: true, mode: true, input: true, output: true, rating: true, feedbackComment: true, createdAt: true }, orderBy: { createdAt: "asc" } },
+      feedback: { select: { kind: true, page: true, message: true, status: true, createdAt: true } },
+    },
+  });
+  if (!user) throw notFound("User");
+  req.log.info({ subject: user.id }, "personal data exported");
+  res.attachment(`eduquest-data-${user.id}.json`).json({ exportedAt: new Date().toISOString(), ...user });
 });

@@ -41,7 +41,7 @@ describe("row-level security", () => {
       WHERE n.nspname = 'public' AND c.relkind = 'r'
         AND (c.relname IN ('School','TeacherAssignment','QuizQuestion','AssignmentCompletion','QuizAttempt','AnswerEvent','Mastery','Notification','ParentLink')
              OR EXISTS (SELECT 1 FROM information_schema.columns col WHERE col.table_name = c.relname AND col.column_name = 'schoolId'))`;
-    expect(rows.length).toBe(21);
+    expect(rows.length).toBe(22); // 21 in Phase 3.3, plus Feedback (Phase 3.5)
     expect(rows.filter((r) => !r.rls).map((r) => r.table)).toEqual([]);
   });
 

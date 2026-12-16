@@ -17,6 +17,7 @@ export type JobMap = {
   "assignment-created": { assignmentId: string };
   "due-reminders": Record<string, never>;
   "weekly-summaries": Record<string, never>;
+  retention: Record<string, never>;
 };
 
 export const redis = () => new Redis(env.REDIS_URL!, { maxRetriesPerRequest: null });
@@ -75,7 +76,8 @@ export async function queueReachable(): Promise<boolean | null> {
 }
 
 /**
- * Timed jobs, set up by the worker: reminders every hour, parent summaries on Sundays at 6 pm IST.
+ * Timed jobs, set up by the worker: reminders every hour, parent summaries on Sundays at 6 pm IST,
+ * and the retention clean-up every night at 2:30 am IST (Phase 3.5).
  * Without Redis there is no scheduler; an admin can still run either job from the API.
  */
 /**
@@ -94,6 +96,7 @@ export async function scheduleJobs() {
   if (!queue) return;
   await queue.upsertJobScheduler("due-reminders", { every: 60 * 60 * 1000 }, { name: "due-reminders", data: {} });
   await queue.upsertJobScheduler("weekly-summaries", { pattern: "0 18 * * 0", tz: "Asia/Kolkata" }, { name: "weekly-summaries", data: {} });
+  await queue.upsertJobScheduler("retention", { pattern: "30 2 * * *", tz: "Asia/Kolkata" }, { name: "retention", data: {} });
 }
 
 export async function queueCounts() {

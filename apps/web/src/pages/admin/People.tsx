@@ -15,6 +15,7 @@ interface UserRow {
   class: { name: string } | null;
   teaching: { id: string; subject: { id: string; name: string; class: { name: string } } }[];
   children: { student: { id: string; name: string } }[];
+  privacyAcceptedAt: string | null;
 }
 
 export function AdminPeople() {
@@ -49,6 +50,22 @@ export function AdminPeople() {
     },
   });
   const del = useMutation({ mutationFn: (id: string) => api.del(`/users/${id}`), onSuccess: refresh });
+  // Corrections on request (Phase 3.5). A prompt is enough for a rare admin task.
+  const edit = useMutation({
+    mutationFn: (u: UserRow) => {
+      const name = prompt(t("people.name"), u.name)?.trim();
+      const email = prompt(t("common.email"), u.email)?.trim();
+      if (!name || !email || (name === u.name && email === u.email)) return Promise.resolve(null);
+      return api.patch(`/users/${u.id}`, { name, email });
+    },
+    onSuccess: refresh,
+  });
+  const reset = useMutation({
+    mutationFn: (u: UserRow) => {
+      const password = prompt(t("people.newPassword", { name: u.name }))?.trim();
+      return password ? api.patch(`/users/${u.id}`, { password }) : Promise.resolve(null);
+    },
+  });
   const link = useMutation({
     mutationFn: (v: { teacherId: string; subjectId: string }) => api.post("/teacher-assignments", v),
     onSuccess: refresh,
@@ -147,6 +164,7 @@ export function AdminPeople() {
                 <div className="min-w-48">
                   <div className="font-medium">{u.name}</div>
                   <div className="text-xs text-slate-500">{u.email}</div>
+                  {!u.privacyAcceptedAt && <div className="text-xs text-amber-700">{t("people.privacyPending")}</div>}
                 </div>
                 {tab === "STUDENT" && <Badge tone="indigo">{t("people.classBadge", { name: u.class?.name })}</Badge>}
                 {tab === "PARENT" && (
@@ -184,14 +202,24 @@ export function AdminPeople() {
                     </Select>
                   </div>
                 )}
-                <Button variant="ghost" className="ml-auto" onClick={() => confirm(t("people.confirmDelete", { name: u.name })) && del.mutate(u.id)}>
+                {/* A same-origin download: the browser sends the session cookie and saves the JSON (Phase 3.5). */}
+                <Button variant="ghost" className="ml-auto" onClick={() => edit.mutate(u)}>
+                  {t("people.edit")}
+                </Button>
+                <Button variant="ghost" onClick={() => reset.mutate(u)}>
+                  {t("people.resetPassword")}
+                </Button>
+                <a href={`/api/users/${u.id}/export`} download className="text-sm text-slate-600 hover:text-indigo-700">
+                  {t("people.exportData")}
+                </a>
+                <Button variant="ghost" onClick={() => confirm(t("people.confirmDelete", { name: u.name })) && del.mutate(u.id)}>
                   {t("people.delete")}
                 </Button>
               </div>
             ))}
           </div>
         )}
-        <ErrorText error={link.error ?? del.error} />
+        <ErrorText error={link.error ?? del.error ?? edit.error ?? reset.error} />
       </Card>
     </>
   );

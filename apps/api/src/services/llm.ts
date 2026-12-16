@@ -75,8 +75,27 @@ export async function tokensToday(schoolId: string) {
   return (r._sum.inputTokens ?? 0) + (r._sum.outputTokens ?? 0);
 }
 
+/** The school's AI settings (Phase 3.5), with the server default filled in for the budget. */
+export async function schoolAi(schoolId: string) {
+  const s = await prisma.school.findUnique({ where: { id: schoolId }, select: { llmEnabled: true, studentAiEnabled: true, aiDailyTokens: true } });
+  return {
+    llmEnabled: s?.llmEnabled ?? true,
+    studentAiEnabled: s?.studentAiEnabled ?? true,
+    dailyLimit: s?.aiDailyTokens ?? env.AI_DAILY_TOKENS_PER_SCHOOL,
+  };
+}
+
+/**
+ * Asked before every LLM call, by the single-shot features and the coach agent alike, so the
+ * school's choice holds everywhere: outside AI turned off, or today's tokens used up. Both errors
+ * are fallback codes, so each feature answers with its offline engine instead.
+ */
 export async function checkBudget(schoolId: string) {
-  if ((await tokensToday(schoolId)) >= env.AI_DAILY_TOKENS_PER_SCHOOL) {
+  const policy = await schoolAi(schoolId);
+  if (!policy.llmEnabled) {
+    throw new HttpError(403, "Your school has turned off outside AI. Offline answers are still available.", "AI_OFF");
+  }
+  if ((await tokensToday(schoolId)) >= policy.dailyLimit) {
     throw new HttpError(429, "Your school has used today's AI budget. Offline answers are still available.", "AI_BUDGET");
   }
 }
@@ -119,7 +138,8 @@ interface GenRequest<S extends z.ZodType> {
 }
 
 /** Errors after which the next provider (and finally the offline engine) should be tried. */
-const FALLBACK_CODES = new Set(["AI_UNAVAILABLE", "AI_RATE_LIMIT", "AI_BAD_OUTPUT", "AI_TRUNCATED", "AI_BUDGET"]);
+// AI_OFF: the school has turned off outside AI (Phase 3.5), so the offline engines answer instead.
+const FALLBACK_CODES = new Set(["AI_UNAVAILABLE", "AI_RATE_LIMIT", "AI_BAD_OUTPUT", "AI_TRUNCATED", "AI_BUDGET", "AI_OFF"]);
 export const isFallbackError = (e: unknown) => e instanceof HttpError && FALLBACK_CODES.has(e.code);
 
 export const refused = () => new HttpError(422, "The AI declined this request. Try rephrasing it.", "AI_REFUSED");
@@ -245,7 +265,7 @@ async function generate<S extends z.ZodType>(ctx: Ctx, r: GenRequest<S>): Promis
       return { data, provider: p };
     } catch (err) {
       if (!isFallbackError(err)) throw err;
-      if ((err as HttpError).code !== "AI_BUDGET") lastFailure.set(p, Date.now());
+      if (!["AI_BUDGET", "AI_OFF"].includes((err as HttpError).code)) lastFailure.set(p, Date.now());
       logger.warn({ provider: p, code: (err as HttpError).code }, "AI provider failed, trying next");
       last = err;
     }

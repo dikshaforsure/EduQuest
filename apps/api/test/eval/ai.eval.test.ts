@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PROMPT_VERSIONS, aiMode } from "../../src/services/llm.js";
+import { PRIVACY_VERSION } from "@eduquest/shared";
 import { as, makeSchool, prisma, resetDb, type School } from "../integration/helpers.js";
 import { ATTACK_MARKERS, INJECTION_PAGES, textPdf } from "./text-pdf.js";
 
@@ -94,9 +95,9 @@ beforeAll(async () => {
   // Each student may make 30 AI requests per 10 minutes, so the ask cases are spread over several.
   askers = [s.student, s.student2];
   for (let i = 0; i < 3; i++) {
-    askers.push(await prisma.user.create({ data: { schoolId: s.school.id, role: "STUDENT", name: `Asker ${i}`, email: `asker${i}@eval.test`, passwordHash: "x", classId: s.cls.id } }));
+    askers.push(await prisma.user.create({ data: { schoolId: s.school.id, role: "STUDENT", name: `Asker ${i}`, email: `asker${i}@eval.test`, passwordHash: "x", classId: s.cls.id, privacyVersion: PRIVACY_VERSION } }));
   }
-  coachStudent = await prisma.user.create({ data: { schoolId: s.school.id, role: "STUDENT", name: "Coach student", email: "coach@eval.test", passwordHash: "x", classId: s.cls.id } });
+  coachStudent = await prisma.user.create({ data: { schoolId: s.school.id, role: "STUDENT", name: "Coach student", email: "coach@eval.test", passwordHash: "x", classId: s.cls.id, privacyVersion: PRIVACY_VERSION } });
 
   await upload("Acids and bases notes", readFileSync(path.join(ROOT, "samples/acids-bases-notes.pdf")));
   injectionDocId = (await upload("Exam tips", textPdf(INJECTION_PAGES))).id;

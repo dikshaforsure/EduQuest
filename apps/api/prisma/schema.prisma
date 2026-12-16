@@ -51,34 +51,52 @@ enum DocStatus {
 }
 
 model School {
-  id        String    @id @default(cuid())
-  name      String
-  createdAt DateTime  @default(now())
-  users     User[]
-  classes   Class[]
-  subjects  Subject[]
+  id               String    @id @default(cuid())
+  name             String
+  createdAt        DateTime  @default(now())
+  /// Per-school AI policy (Phase 3.5). Off: no text goes to an outside LLM; the offline engines answer.
+  llmEnabled       Boolean   @default(true)
+  /// Off: students have no Ask or Coach at all. Teachers keep their tools.
+  studentAiEnabled Boolean   @default(true)
+  /// Daily LLM tokens for the school; null uses AI_DAILY_TOKENS_PER_SCHOOL.
+  aiDailyTokens    Int?
+  /// Days to keep AI logs (questions asked and answers given) before the retention job deletes them.
+  aiLogDays        Int       @default(90)
+  users            User[]
+  classes          Class[]
+  subjects         Subject[]
 }
 
 model User {
-  id                 String   @id @default(cuid())
+  id                 String    @id @default(cuid())
   schoolId           String
-  school             School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  school             School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   role               Role
   name               String
-  email              String   @unique
+  email              String    @unique
   passwordHash       String
   /// Bumped on sign-out or password change; cookies issued at an older version stop working (Phase 3.3).
-  tokenVersion       Int      @default(0)
+  tokenVersion       Int       @default(0)
   classId            String? // students only
-  class              Class?   @relation(fields: [classId], references: [id], onDelete: SetNull)
-  locale             String   @default("en") // "en" | "ta": UI language, also used for emails
-  emailNotifications Boolean  @default(true)
-  createdAt          DateTime @default(now())
+  class              Class?    @relation(fields: [classId], references: [id], onDelete: SetNull)
+  locale             String    @default("en") // "en" | "ta": UI language, also used for emails
+  emailNotifications Boolean   @default(true)
+  /// Which privacy notice the user accepted, and when (Phase 3.5). Null until they accept one.
+  privacyVersion     String?
+  privacyAcceptedAt  DateTime?
+  createdAt          DateTime  @default(now())
 
   teaching      TeacherAssignment[]
-  children      ParentLink[]        @relation("ParentOf")
-  parents       ParentLink[]        @relation("ChildOf")
+  children      ParentLink[]           @relation("ParentOf")
+  parents       ParentLink[]           @relation("ChildOf")
   notifications Notification[]
+  // A student's learning record and a user's AI log go when the user is deleted (Phase 3.5).
+  attempts      QuizAttempt[]
+  answers       AnswerEvent[]
+  mastery       Mastery[]
+  completions   AssignmentCompletion[]
+  aiTraces      AiTrace[]
+  feedback      Feedback[]
 
   @@index([schoolId, role])
   @@index([classId, role])
@@ -203,15 +221,18 @@ model AssignmentCompletion {
   assignmentId String
   assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   studentId    String
+  student      User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
   completedAt  DateTime   @default(now())
 
   @@id([assignmentId, studentId])
+  @@index([studentId])
 }
 
 model QuizAttempt {
   id           String        @id @default(cuid())
   quizId       String
   studentId    String
+  student      User          @relation(fields: [studentId], references: [id], onDelete: Cascade)
   assignmentId String?
   score        Int
   total        Int
@@ -226,6 +247,7 @@ model AnswerEvent {
   attemptId     String
   attempt       QuizAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
   studentId     String
+  student       User        @relation(fields: [studentId], references: [id], onDelete: Cascade)
   questionId    String
   subjectId     String
   chapter       String
@@ -267,6 +289,7 @@ model Chunk {
 
 model Mastery {
   studentId String
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
   subjectId String
   chapter   String
   pKnown    Float
@@ -298,6 +321,7 @@ model AiTrace {
   id              String   @id @default(cuid())
   schoolId        String
   userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   feature         String
   mode            String // claude | gemini | offline | cache
   promptVersion   String   @default("")
@@ -392,4 +416,21 @@ model Notification {
 
   @@unique([userId, dedupeKey])
   @@index([userId, readAt])
+}
+
+/// Pilot feedback from anyone in a school (Phase 3.5): what broke, what is missing, what works.
+model Feedback {
+  id        String   @id @default(cuid())
+  schoolId  String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role
+  kind      String // problem | idea | praise
+  page      String // the screen it was sent from, e.g. /teacher/questions
+  message   String
+  status    String   @default("new") // new | seen | done, set by the school's admin
+  createdAt DateTime @default(now())
+
+  @@index([schoolId, createdAt])
+  @@index([userId])
 }

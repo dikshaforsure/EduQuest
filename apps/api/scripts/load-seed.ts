@@ -15,6 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PrismaClient } from "@prisma/client";
 import jwt from "jsonwebtoken";
+import { PRIVACY_VERSION } from "@eduquest/shared";
 import { chunkPages } from "../src/services/chunk.js";
 import { embed, toVectorLiteral } from "../src/services/embeddings.js";
 import { extractPdfText } from "../src/services/pdf.js";
@@ -131,6 +132,8 @@ for (let s = 0; s < SCHOOLS; s++) {
 
 await db.$executeRawUnsafe("ANALYZE");
 mkdirSync(path.join(root, "load"), { recursive: true });
+// Load-test accounts have accepted the privacy notice, or every request would stop at it (Phase 3.5).
+await db.user.updateMany({ data: { privacyVersion: PRIVACY_VERSION, privacyAcceptedAt: new Date() } });
 writeFileSync(path.join(root, "load/sessions.json"), JSON.stringify(sessions));
 const counts = await db.$queryRaw<{ t: string; n: bigint }[]>`
   SELECT relname AS t, n_live_tup AS n FROM pg_stat_user_tables WHERE relname IN ('User','QuizAttempt','AnswerEvent','Mastery','Chunk') ORDER BY relname`;

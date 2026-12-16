@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod/v4";
 
-vi.mock("../db.js", () => ({ prisma: { aiUsage: { create: vi.fn(), aggregate: vi.fn(async () => ({ _sum: { inputTokens: 0, outputTokens: 0 } })) } } }));
+vi.mock("../db.js", () => ({ prisma: { school: { findUnique: vi.fn(async () => null) }, aiUsage: { create: vi.fn(), aggregate: vi.fn(async () => ({ _sum: { inputTokens: 0, outputTokens: 0 } })) } } }));
 vi.mock("../env.js", () => ({ env: { AI_DAILY_TOKENS_PER_SCHOOL: 1000 }, isProd: false }));
 
 const { runAgent } = await import("./agent.js");

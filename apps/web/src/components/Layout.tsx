@@ -6,37 +6,9 @@ import { api } from "../api";
 import type { Me } from "../types";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { NotificationBell } from "./Notifications";
-
-type NavKey =
-  | "dashboard" | "school" | "people" | "traces"
-  | "assignments" | "games" | "documents" | "copilot" | "questions" | "insights" | "quality" | "ask"
-  | "myAssignments" | "myProgress" | "coach" | "children";
-
-const NAV: Record<Me["role"], [string, NavKey][]> = {
-  ADMIN: [
-    ["/admin", "dashboard"],
-    ["/admin/school", "school"],
-    ["/admin/people", "people"],
-    ["/admin/traces", "traces"],
-  ],
-  TEACHER: [
-    ["/teacher/assignments", "assignments"],
-    ["/teacher/games", "games"],
-    ["/teacher/documents", "documents"],
-    ["/teacher/copilot", "copilot"],
-    ["/teacher/questions", "questions"],
-    ["/teacher/insights", "insights"],
-    ["/teacher/quality", "quality"],
-    ["/ask", "ask"],
-  ],
-  STUDENT: [
-    ["/student", "myAssignments"],
-    ["/student/progress", "myProgress"],
-    ["/student/coach", "coach"],
-    ["/ask", "ask"],
-  ],
-  PARENT: [["/parent", "children"]],
-};
+import { FeedbackButton } from "./FeedbackButton";
+import { ChangePassword } from "./ChangePassword";
+import { navFor } from "../nav";
 
 export function Layout({ me, children }: { me: Me; children: ReactNode }) {
   const { t } = useTranslation();
@@ -58,7 +30,7 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
           <NotificationBell />
         </div>
         <nav className="flex-1 space-y-1 p-3">
-          {NAV[me.role].map(([to, key]) => (
+          {navFor(me).map(([to, key]) => (
             <NavLink
               key={to}
               to={to}
@@ -88,9 +60,13 @@ export function Layout({ me, children }: { me: Me; children: ReactNode }) {
             <div className="font-medium text-slate-800">{me.name}</div>
             <div className="text-xs text-slate-500">{t(`roles.${me.role}`)}</div>
           </div>
-          <button onClick={logout} className="text-xs text-slate-500 hover:text-rose-600">
-            {t("common.signOut")}
-          </button>
+          <div className="flex items-center gap-4">
+            <button onClick={logout} className="text-xs text-slate-500 hover:text-rose-600">
+              {t("common.signOut")}
+            </button>
+            <FeedbackButton />
+          </div>
+          <ChangePassword />
         </div>
       </aside>
       <main className="min-w-0 flex-1 p-8">{children}</main>

@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 import request from "supertest";
-import type { Role } from "@eduquest/shared";
+import { PRIVACY_VERSION, type Role } from "@eduquest/shared";
 import { createApp } from "../../src/app.js";
 import { PrismaClient } from "@prisma/client";
 import { COOKIE, hashPassword } from "../../src/auth.js";
@@ -37,7 +37,8 @@ export function as(user: { id: string } | null) {
 let hash: string | undefined;
 async function user(schoolId: string, role: Role, email: string, extra: { classId?: string } = {}) {
   hash ??= await hashPassword(PASSWORD);
-  return prisma.user.create({ data: { schoolId, role, name: `${role.toLowerCase()} ${email}`, email, passwordHash: hash, ...extra } });
+  // Test users have accepted the privacy notice; tests of the notice itself clear it (Phase 3.5).
+  return prisma.user.create({ data: { schoolId, role, name: `${role.toLowerCase()} ${email}`, email, passwordHash: hash, privacyVersion: PRIVACY_VERSION, ...extra } });
 }
 
 /**

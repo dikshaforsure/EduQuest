@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { createSecretKey } from "node:crypto";
 import jwt from "jsonwebtoken";
 import argon2 from "argon2";
-import type { Role } from "@eduquest/shared";
+import { PRIVACY_VERSION, type Role } from "@eduquest/shared";
 import { env, isProd } from "./env.js";
 import { HttpError, forbidden } from "./http.js";
 import { asSystem, prisma, withSchool } from "./db.js";
@@ -15,6 +15,8 @@ export interface AuthUser {
   role: Role;
   schoolId: string;
   classId: string | null;
+  /** Accepted the current privacy notice (Phase 3.5). */
+  privacyAccepted: boolean;
 }
 
 declare global {
@@ -79,11 +81,11 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
   if (!claims) throw new HttpError(401, "Session expired, please sign in again", "UNAUTHENTICATED");
   // The school isn't known until the user is loaded, so this one lookup runs unscoped.
   const user = await asSystem(() =>
-    prisma.user.findUnique({ where: { id: claims.sub }, select: { id: true, role: true, schoolId: true, classId: true, tokenVersion: true } }),
+    prisma.user.findUnique({ where: { id: claims.sub }, select: { id: true, role: true, schoolId: true, classId: true, tokenVersion: true, privacyVersion: true } }),
   );
   if (!user) throw new HttpError(401, "Account no longer exists", "UNAUTHENTICATED");
   if (user.tokenVersion !== claims.v) throw new HttpError(401, "You were signed out. Please sign in again", "UNAUTHENTICATED");
-  req.user = { id: user.id, role: user.role, schoolId: user.schoolId, classId: user.classId };
+  req.user = { id: user.id, role: user.role, schoolId: user.schoolId, classId: user.classId, privacyAccepted: user.privacyVersion === PRIVACY_VERSION };
   await withSchool(user.schoolId, () => next());
 }
 

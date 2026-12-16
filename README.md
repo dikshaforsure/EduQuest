@@ -99,6 +99,8 @@ Security controls, the OWASP Top 10 review and the release checklist are in [doc
 
 Load test results and how to rerun them are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md). Health checks, what happens when Redis, the ML service or the LLM is down, and the backup and restore drill (`npm run db:backup-drill`) are in [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
+What is collected, where it goes, how long it is kept and how to export or delete it are in [docs/PRIVACY.md](docs/PRIVACY.md); the notice users accept is at `/privacy`. To run a pilot with a school, start with [docs/PILOT_GUIDE.md](docs/PILOT_GUIDE.md).
+
 ## The ML: Bayesian Knowledge Tracing
 
 Each chapter is a skill. BKT treats "knows it / doesn't know it" as a hidden state with four parameters: prior `P(L0)=0.2`, learn `P(T)=0.15`, guess `P(G)=0.2`, slip `P(S)=0.1`. After each answer:

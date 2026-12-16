@@ -5,10 +5,18 @@ import { z } from "zod";
 import { asSystem, prisma } from "../db.js";
 import { COOKIE, dummyPasswordHash, hashPassword, me, readSession, requireAuth, sessionCookieOptions, setSession, verifyPassword } from "../auth.js";
 import { HttpError, parse } from "../http.js";
+import { env } from "../env.js";
+import { PRIVACY_VERSION } from "@eduquest/shared";
 
 export const authRouter = Router();
 
-const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false });
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: env.LOGIN_RATE_LIMIT,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { code: "RATE_LIMITED", message: "Too many sign-in attempts from this network. Please wait 15 minutes." } },
+});
 // Per account as well as per IP (Phase 3.3): many machines guessing one student's password are
 // stopped too. Keyed on a hash, so the email itself is not kept in memory as a key.
 const accountLimiter = rateLimit({
@@ -88,7 +96,36 @@ authRouter.get("/me", requireAuth, async (req, res) => {
     classId: user.classId,
     locale: user.locale,
     emailNotifications: user.emailNotifications,
+    privacyAccepted: user.privacyVersion === PRIVACY_VERSION,
+    studentAi: user.school.studentAiEnabled,
   });
+});
+
+/**
+ * Changing one's own password (Phase 3.5), e.g. the initial one the admin handed out. Needs the
+ * current password. Every other session of this account is signed out; this one gets a new cookie.
+ */
+authRouter.post("/password", loginLimiter, requireAuth, async (req, res) => {
+  const body = parse(z.object({ current: z.string().min(1), next: password }), req.body);
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: me(req).id } });
+  if (!(await verifyPassword(user.passwordHash, body.current))) throw new HttpError(400, "Your current password is not right", "BAD_PASSWORD");
+  if (body.current === body.next) throw new HttpError(400, "Choose a password different from the current one", "BAD_PASSWORD");
+  const updated = await prisma.user.update({
+    where: { id: user.id },
+    data: { passwordHash: await hashPassword(body.next), tokenVersion: { increment: 1 } },
+  });
+  setSession(res, updated);
+  res.json({ ok: true });
+});
+
+/**
+ * Accepting the privacy notice (Phase 3.5). The version is the one the page showed; accepting an
+ * old notice does not count. The time is kept as the record of when this person agreed.
+ */
+authRouter.post("/privacy", requireAuth, async (req, res) => {
+  const { version } = parse(z.object({ version: z.literal(PRIVACY_VERSION) }), req.body);
+  await prisma.user.update({ where: { id: me(req).id }, data: { privacyVersion: version, privacyAcceptedAt: new Date() } });
+  res.json({ ok: true });
 });
 
 /** Language (used for the UI and for emails) and, for parents, whether to get emails. */

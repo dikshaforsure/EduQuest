@@ -12,6 +12,7 @@ const good = {
   APP_URL: "https://eduquest.school.in",
   S3_BUCKET: "eduquest-files",
   S3_SECRET_KEY: "r2-generated-key-123",
+  LOGIN_RATE_LIMIT: 20,
 } as Parameters<typeof productionProblems>[0];
 
 describe("productionProblems", () => {
@@ -25,6 +26,7 @@ describe("productionProblems", () => {
     [{ WEB_ORIGIN: "http://eduquest.school.in" }, /WEB_ORIGIN/],
     [{ S3_SECRET_KEY: "eduquest-secret" }, /S3_SECRET_KEY/],
     [{ ML_SERVICE_URL: "http://ml:8000", ML_SERVICE_TOKEN: undefined }, /ML_SERVICE_TOKEN/],
+    [{ LOGIN_RATE_LIMIT: 200 }, /LOGIN_RATE_LIMIT/],
   ])("flags %j", (change, problem) => {
     const p = productionProblems({ ...good, ...change } as typeof good);
     expect(p).toHaveLength(1);

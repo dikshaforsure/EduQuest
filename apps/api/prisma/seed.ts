@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import argon2 from "argon2";
 import { PrismaClient } from "@prisma/client";
+import { PRIVACY_VERSION } from "@eduquest/shared";
 
 /**
  * 1. The 18 ChemAmaze games from Diksha's IIT Madras internship become global, curriculum-tagged games.
@@ -45,6 +46,7 @@ async function main() {
   if (await prisma.user.findUnique({ where: { email: "admin@demo.school" } })) {
     console.log("demo school already exists");
     await ensureDemoParent();
+    await acceptDemoPrivacy();
     return;
   }
   const passwordHash = await argon2.hash(DEMO_PASSWORD);
@@ -65,10 +67,23 @@ async function main() {
     await prisma.user.create({ data: { schoolId: school.id, role: "STUDENT", name, email, passwordHash, classId: cls.id } });
   }
   await ensureDemoParent();
+  await acceptDemoPrivacy();
   console.log(`demo school created. Logins: admin@ / teacher@ / arjun@ / parent@demo.school, password ${DEMO_PASSWORD}`);
 }
 
 /** Phase 2.5: a parent who follows Arjun. Also added to demo schools seeded before the parent role existed. */
+/**
+ * Phase 3.5: the demo accounts count as having accepted the current privacy notice, so a demo
+ * opens straight on the app. Real accounts, and any the admin adds, are asked at first sign-in.
+ */
+async function acceptDemoPrivacy() {
+  await prisma.user.updateMany({
+    // NULL never equals anything in SQL, so "not this version" alone would skip those who never accepted.
+    where: { email: { endsWith: "@demo.school" }, OR: [{ privacyVersion: null }, { privacyVersion: { not: PRIVACY_VERSION } }] },
+    data: { privacyVersion: PRIVACY_VERSION, privacyAcceptedAt: new Date() },
+  });
+}
+
 async function ensureDemoParent() {
   const arjun = await prisma.user.findUnique({ where: { email: "arjun@demo.school" } });
   if (!arjun || (await prisma.user.findUnique({ where: { email: "parent@demo.school" } }))) return;

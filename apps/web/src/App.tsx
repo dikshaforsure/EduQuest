@@ -23,12 +23,17 @@ import { StudentQuiz } from "./pages/student/Quiz";
 import { StudentResult } from "./pages/student/Result";
 import { StudentProgress } from "./pages/student/Progress";
 import { ParentHome } from "./pages/parent/Home";
+import { Privacy } from "./pages/Privacy";
+import { AdminFeedback } from "./pages/admin/Feedback";
+import { ConsentGate } from "./components/ConsentGate";
 
 function Guard({ roles, children }: { roles: Role[]; children: React.ReactNode }) {
   const { data: me, isLoading } = useMe();
   if (isLoading) return <div className="p-8"><Loading /></div>;
   if (!me) return <Navigate to="/login" replace />;
   if (!roles.includes(me.role)) return <Navigate to={homeFor(me.role)} replace />;
+  // Nothing else until the current privacy notice is accepted (Phase 3.5); the API enforces the same.
+  if (!me.privacyAccepted) return <ConsentGate />;
   return <Layout me={me}>{children}</Layout>;
 }
 
@@ -49,12 +54,14 @@ export function App() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/privacy" element={<Privacy />} />
       <Route path="/ask" element={<Guard roles={["TEACHER", "STUDENT"]}><Ask /></Guard>} />
 
       <Route path="/admin" element={A(<AdminDashboard />)} />
       <Route path="/admin/school" element={A(<AdminSchool />)} />
       <Route path="/admin/people" element={A(<AdminPeople />)} />
       <Route path="/admin/traces" element={A(<AdminTraces />)} />
+      <Route path="/admin/feedback" element={A(<AdminFeedback />)} />
 
       <Route path="/teacher/assignments" element={T(<TeacherAssignments />)} />
       <Route path="/teacher/games" element={T(<TeacherGames />)} />

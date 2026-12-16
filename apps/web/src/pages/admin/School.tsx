@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api";
 import type { ClassRow, Subject } from "../../types";
 import { Badge, Button, Card, Empty, ErrorText, Field, Input, PageHeader, Select } from "../../components/ui";
+import { AiSettings } from "../../components/AiSettings";
 
 export function AdminSchool() {
   const { t } = useTranslation();
@@ -132,6 +133,9 @@ export function AdminSchool() {
           </div>
         )}
       </Card>
+      <div className="mt-6 max-w-2xl">
+        <AiSettings />
+      </div>
     </>
   );
 }

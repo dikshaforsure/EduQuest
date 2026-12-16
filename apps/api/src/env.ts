@@ -15,6 +15,9 @@ const schema = z.object({
   GEMINI_FAST_MODEL: z.string().default("gemini-3.5-flash-lite"),
   // Per-school daily LLM token budget (input + output). Past it, AI features fall back to offline mode.
   AI_DAILY_TOKENS_PER_SCHOOL: z.coerce.number().int().positive().default(200_000),
+  // Sign-ins (and password changes) per IP per 15 minutes. The browser tests sign in more often
+  // than that from one machine, so they raise it; production refuses more than 50.
+  LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(20),
   // Optional: export traces to Langfuse (OTLP). Leave empty to keep traces in Postgres only.
   LANGFUSE_PUBLIC_KEY: z.string().optional(),
   LANGFUSE_SECRET_KEY: z.string().optional(),
@@ -62,6 +65,7 @@ export function productionProblems(e: Env & { APP_DATABASE_URL?: string }): stri
   for (const k of ["WEB_ORIGIN", "APP_URL"] as const) if (!e[k].startsWith("https://")) p.push(`${k} must be an https:// address`);
   if (e.S3_BUCKET && (!e.S3_SECRET_KEY || /^eduquest/i.test(e.S3_SECRET_KEY))) p.push("S3_SECRET_KEY is missing or the local default");
   if (e.ML_SERVICE_URL && !e.ML_SERVICE_TOKEN) p.push("ML_SERVICE_TOKEN must be set when ML_SERVICE_URL is");
+  if (e.LOGIN_RATE_LIMIT > 50) p.push("LOGIN_RATE_LIMIT above 50 weakens the protection against password guessing");
   return p;
 }
 

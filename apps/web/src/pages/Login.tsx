@@ -21,6 +21,9 @@ export function AuthShell({ title, children }: { title: string; children: React.
         <p className="mb-6 text-sm text-slate-500">{t("auth.tagline")}</p>
         <h1 className="mb-4 text-lg font-semibold">{title}</h1>
         {children}
+        <Link to="/privacy" className="mt-6 block text-center text-xs text-slate-500 hover:text-indigo-700 hover:underline">
+          {t("privacy.title")}
+        </Link>
       </div>
     </div>
   );

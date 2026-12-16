@@ -8,9 +8,10 @@ import { logger } from "../logger.js";
 import { aiMode, isFallbackError, llmIntent } from "../services/llm.js";
 import { coachOffline, coachWithAgent, newRunState, type CoachResult } from "../services/coach.js";
 import { withTrace } from "../services/trace.js";
+import { requireStudentAi } from "../scope.js";
 
 export const coachRouter = Router();
-coachRouter.use(requireRole("STUDENT"));
+coachRouter.use(requireRole("STUDENT"), requireStudentAi);
 
 // A coach run is up to 5 model calls, so it gets a tighter limit than single-shot AI features.
 const coachLimiter = rateLimit({
