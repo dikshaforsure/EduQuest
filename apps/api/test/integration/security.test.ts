@@ -88,6 +88,29 @@ describe("row-level security", () => {
     expect(links.every((l) => l.quiz.schoolId === a.school.id)).toBe(true);
   });
 
+  it("shared games (no school) are readable by every school but writable by none", async () => {
+    const shared = await prisma.game.create({
+      data: { title: "Shared RLS game", board: "CBSE", grade: 7, subject: "Science", chapter: "X", embedUrl: "https://wordwall.net/embed/shared000000000000000000000000001" },
+    });
+    for (const s of [a, b]) {
+      const seen = await withSchool(s.school.id, () => scoped.game.findMany({ where: { id: shared.id } }));
+      expect(seen).toHaveLength(1);
+    }
+    const changed = await withSchool(a.school.id, () => scoped.game.updateMany({ where: { id: shared.id }, data: { title: "Hijacked" } }));
+    expect(changed.count).toBe(0);
+    const removed = await withSchool(a.school.id, () => scoped.game.deleteMany({ where: { id: shared.id } }));
+    expect(removed.count).toBe(0);
+    await expect(
+      withSchool(a.school.id, () =>
+        scoped.game.create({ data: { title: "Planted shared", board: "CBSE", grade: 7, subject: "Science", chapter: "X", embedUrl: "https://wordwall.net/embed/planted00000000000000000000000001" } }),
+      ),
+    ).rejects.toThrow();
+    expect((await prisma.game.findUniqueOrThrow({ where: { id: shared.id } })).title).toBe("Shared RLS game");
+    const listed = await as(a.teacher).get("/api/games");
+    expect(listed.status).toBe(200);
+    expect(listed.body.some((g: { id: string }) => g.id === shared.id)).toBe(true);
+  });
+
   it("raw SQL is covered too", async () => {
     const rows = await withSchool(a.school.id, () => scoped.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM "Question"`);
     expect(Number(rows[0].n)).toBe(nA);
