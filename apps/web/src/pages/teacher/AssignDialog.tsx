@@ -42,7 +42,7 @@ export function AssignForm({
   });
   return (
     <form
-      className="mt-3 grid gap-3 rounded-lg bg-slate-50 p-3 md:grid-cols-4"
+      className="mt-3 grid gap-4 rounded-lg border border-seam bg-ground p-4 sm:grid-cols-2 xl:grid-cols-[1fr_1.4fr_1fr_auto]"
       onSubmit={(e) => {
         e.preventDefault();
         m.mutate();
@@ -60,17 +60,17 @@ export function AssignForm({
       <Field label={t("common.title")}>
         <Input value={title} onChange={(e) => setTitle(e.target.value)} />
       </Field>
-      <Field label={t("assign.due")}>
+      <Field label={t("assign.due")} hint={t("assign.dueHint")}>
         <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
       </Field>
-      <div className="flex items-end gap-2">
-        <Button disabled={m.isPending || !options.length}>{t("assign.assign")}</Button>
+      <div className="flex items-start gap-2 sm:col-span-2 xl:col-span-1 xl:pt-[1.625rem]">
+        <Button busy={m.isPending} disabled={!options.length}>{t("assign.assign")}</Button>
         <Button type="button" variant="ghost" onClick={onDone}>
           {t("common.cancel")}
         </Button>
       </div>
-      <div className="md:col-span-4">
-        {!options.length && classes.isSuccess && <p className="text-sm text-amber-700">{t("assign.noClass")}</p>}
+      <div className="empty:hidden sm:col-span-2 xl:col-span-4">
+        {!options.length && classes.isSuccess && <p className="text-sm text-turmeric-ink">{t("assign.noClass")}</p>}
         <ErrorText error={m.error} />
       </div>
     </form>

@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SchoolSettings } from "@eduquest/shared";
 import { api } from "../api";
-import { Button, Card, ErrorText, Field, Input, Select } from "./ui";
+import { Button, Card, ErrorText, Field, Input, Select, Skeleton } from "./ui";
+import { Icon } from "./icons";
 
 const LOG_DAYS = [7, 30, 60, 90, 180, 365];
 type Settings = SchoolSettings & { defaultDailyTokens: number };
@@ -30,7 +31,7 @@ export function AiSettings() {
   const clean = useMutation({ mutationFn: () => api.post<Record<string, number>>("/jobs/retention") });
   const cleaned = clean.data ? Object.entries(clean.data).filter(([k]) => k !== "schools").reduce((n, [, v]) => n + v, 0) : null;
 
-  if (!form) return <Card title={t("aiSettings.title")}><ErrorText error={current.error} /></Card>;
+  if (!form) return <Card title={t("aiSettings.title")}>{current.isLoading ? <Skeleton className="h-40" /> : <ErrorText error={current.error} />}</Card>;
   const set = (p: Partial<Settings>) => {
     save.reset();
     setForm({ ...form, ...p });
@@ -66,12 +67,17 @@ export function AiSettings() {
         </Field>
         <ErrorText error={save.error ?? clean.error} />
         <div className="flex flex-wrap items-center gap-3">
-          <Button disabled={save.isPending}>{t("aiSettings.save")}</Button>
-          {save.isSuccess && <span className="text-sm text-emerald-700">{t("aiSettings.saved")}</span>}
-          <Button type="button" variant="secondary" disabled={clean.isPending} onClick={() => clean.mutate()}>
+          <Button busy={save.isPending}>{t("aiSettings.save")}</Button>
+          {save.isSuccess && (
+            <span role="status" className="inline-flex items-center gap-1 text-sm font-semibold text-done">
+              <Icon name="check" size={16} />
+              {t("aiSettings.saved")}
+            </span>
+          )}
+          <Button type="button" variant="secondary" busy={clean.isPending} onClick={() => clean.mutate()}>
             {t("aiSettings.runRetention")}
           </Button>
-          {cleaned !== null && <span className="text-sm text-slate-600">{t("aiSettings.retentionDone", { n: cleaned })}</span>}
+          {cleaned !== null && <span role="status" className="text-sm text-ink-muted">{t("aiSettings.retentionDone", { n: cleaned })}</span>}
         </div>
       </form>
     </Card>
@@ -80,11 +86,11 @@ export function AiSettings() {
 
 function Toggle({ label, hint, checked, onChange }: { label: string; hint: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex items-start gap-3">
-      <input type="checkbox" className="mt-1" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <label className="flex min-h-11 cursor-pointer items-start gap-3">
+      <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-action" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span>
-        <span className="block text-sm font-medium text-slate-800">{label}</span>
-        <span className="block text-xs text-slate-500">{hint}</span>
+        <span className="block font-semibold text-ink">{label}</span>
+        <span className="block text-sm text-ink-muted">{hint}</span>
       </span>
     </label>
   );

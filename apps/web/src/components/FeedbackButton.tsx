@@ -3,13 +3,28 @@ import { useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FEEDBACK_KINDS, type FeedbackKind } from "@eduquest/shared";
 import { api } from "../api";
-import { Button, ErrorText, Field, Select, Textarea } from "./ui";
+import { Button, Dialog, ErrorText, Field, Notice, Select, Textarea } from "./ui";
+import { Icon } from "./icons";
 
-/** "Send feedback" in the sidebar (Phase 3.5): a short note, sent with the page it came from. */
-export function FeedbackButton() {
+/** "Send feedback" in the account area (Phase 3.5): a short note, sent with the page it came from. */
+export function FeedbackButton({ className, onOpen }: { className?: string; onOpen?: () => void }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" aria-haspopup="dialog" onClick={() => (onOpen ? onOpen() : setOpen(true))} className={className}>
+        <Icon name="feedback" />
+        {t("pilotFeedback.open")}
+      </button>
+      {!onOpen && <FeedbackDialog open={open} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** The dialog on its own, so the phone menu can close itself and open this in its place. */
+export function FeedbackDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const [open, setOpen] = useState(false);
   const [kind, setKind] = useState<FeedbackKind>("problem");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -17,7 +32,7 @@ export function FeedbackButton() {
   const [sent, setSent] = useState(false);
 
   const close = () => {
-    setOpen(false);
+    onClose();
     setSent(false);
     setError(null);
   };
@@ -38,41 +53,41 @@ export function FeedbackButton() {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="text-xs text-indigo-600 hover:underline">
-        {t("pilotFeedback.open")}
-      </button>
-      {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" onClick={close}>
-          <div role="dialog" aria-modal="true" aria-labelledby="feedback-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <h2 id="feedback-title" className="mb-1 text-lg font-semibold">{t("pilotFeedback.title")}</h2>
-            {sent ? (
-              <>
-                <p className="my-4 text-sm text-emerald-700">{t("pilotFeedback.thanks")}</p>
-                <Button type="button" onClick={close}>OK</Button>
-              </>
-            ) : (
-              <form onSubmit={send} className="space-y-3">
-                <p className="text-sm text-slate-600">{t("pilotFeedback.lead")}</p>
-                <Field label={t("pilotFeedback.kind")}>
-                  <Select value={kind} onChange={(e) => setKind(e.target.value as FeedbackKind)}>
-                    {FEEDBACK_KINDS.map((k) => (
-                      <option key={k} value={k}>{t(`pilotFeedback.kinds.${k}`)}</option>
-                    ))}
-                  </Select>
-                </Field>
-                <Field label={t("pilotFeedback.message")} hint={t("pilotFeedback.privacyHint")}>
-                  <Textarea rows={4} maxLength={2000} minLength={5} required value={message} placeholder={t("pilotFeedback.placeholder")} onChange={(e) => setMessage(e.target.value)} />
-                </Field>
-                <ErrorText error={error} />
-                <div className="flex gap-2">
-                  <Button disabled={busy}>{t("pilotFeedback.send")}</Button>
-                  <Button type="button" variant="ghost" onClick={close}>{t("pilotFeedback.cancel")}</Button>
-                </div>
-              </form>
-            )}
+      <Dialog open={open} onClose={close} title={t("pilotFeedback.title")}>
+        {sent ? (
+          <div className="space-y-4">
+            <Notice>{t("pilotFeedback.thanks")}</Notice>
+            <Button type="button" onClick={close} autoFocus>
+              OK
+            </Button>
           </div>
-        </div>
-      )}
+        ) : (
+          <form onSubmit={send} className="space-y-4">
+            <p className="text-sm text-ink-muted">{t("pilotFeedback.lead")}</p>
+            <Field label={t("pilotFeedback.kind")}>
+              <Select value={kind} onChange={(e) => setKind(e.target.value as FeedbackKind)}>
+                {FEEDBACK_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {t(`pilotFeedback.kinds.${k}`)}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label={t("pilotFeedback.message")} hint={t("pilotFeedback.privacyHint")}>
+              <Textarea rows={4} maxLength={2000} minLength={5} required value={message} placeholder={t("pilotFeedback.placeholder")} onChange={(e) => setMessage(e.target.value)} />
+            </Field>
+            <ErrorText error={error} />
+            <div className="flex flex-wrap gap-2">
+              <Button busy={busy} disabled={busy}>
+                {t("pilotFeedback.send")}
+              </Button>
+              <Button type="button" variant="ghost" onClick={close}>
+                {t("pilotFeedback.cancel")}
+              </Button>
+            </div>
+          </form>
+        )}
+      </Dialog>
     </>
   );
 }

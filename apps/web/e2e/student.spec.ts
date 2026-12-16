@@ -23,8 +23,8 @@ test.beforeAll(async () => {
 test("the student takes an assigned quiz and sees the result and progress", async ({ page }) => {
   await login(page, USERS.student);
   await expect(page).toHaveURL(/\/student/);
-  const card = page.locator("div").filter({ hasText: "Litmus and pH" }).filter({ has: page.getByRole("button", { name: "Start quiz" }) }).last();
-  await card.getByRole("button", { name: "Start quiz" }).click();
+  const card = page.locator("div").filter({ hasText: "Litmus and pH" }).filter({ has: page.getByRole("link", { name: "Start quiz" }) }).last();
+  await card.getByRole("link", { name: "Start quiz" }).click();
 
   await page.getByRole("radio", { name: /Red/ }).click();
   await page.getByRole("button", { name: "Next" }).click();
@@ -32,8 +32,8 @@ test("the student takes an assigned quiz and sees the result and progress", asyn
   await page.getByRole("button", { name: "Submit quiz" }).click();
 
   await expect(page).toHaveURL(/\/student\/results\//);
-  await expect(page.getByText("2/2")).toBeVisible();
-  await page.getByRole("button", { name: "See my progress" }).click();
+  await expect(page.getByText("2 of 2 right")).toBeVisible();
+  await page.getByRole("link", { name: "See my progress" }).click();
   await expect(page).toHaveURL(/\/student\/progress/);
   await expect(page.getByText("Acids, bases and salts").first()).toBeVisible();
 });

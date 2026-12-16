@@ -1,6 +1,8 @@
 // Generated from the Phase 2.5 translation pass; edit freely. Keys are grouped by page.
 export const en = {
   common: {
+    crashedHint: "Reloading the page usually fixes it.",
+    home: "Go to my home page",
     title: "Title",
     cancel: "Cancel",
     delete: "Delete",
@@ -28,6 +30,10 @@ export const en = {
     back: "Back",
     next: "Next",
     cite: "{{title}}, p.{{page}}",
+    menu: "Menu",
+    skipToContent: "Skip to main content",
+    mainNav: "Main",
+    account: "Your account",
   },
   roles: {
     ADMIN: "Admin",
@@ -48,6 +54,8 @@ export const en = {
     insights: "Class Insights",
     quality: "Question Quality",
     ask: "Ask the Syllabus",
+    /** The phone bottom nav: the full Tamil label is one word too long for a quarter of 375px. */
+    askShort: "Ask the Syllabus",
     myAssignments: "My Assignments",
     myProgress: "My Progress",
     coach: "Study Coach",
@@ -69,7 +77,7 @@ export const en = {
   },
   subjects: {
     none: "No subjects yet. Ask your school admin to assign one.",
-    option: "{{subject}} · Class {{className}}",
+    option: "{{subject}}, Class {{className}}",
   },
   feedback: {
     thanks: "Thanks!",
@@ -79,7 +87,7 @@ export const en = {
     notHelpful: "Not helpful",
   },
   games: {
-    openWordwall: "Open on Wordwall ↗",
+    openWordwall: "Open on Wordwall",
   },
   notifications: {
     title: "Notifications",
@@ -92,6 +100,9 @@ export const en = {
     weekly: "This week's summary is ready",
   },
   student: {
+    nextUp: "Next up",
+    doneOf: "{{done}} of {{total}} done",
+    overdue: "Was due {{date}}",
     game: "Game",
     quiz: "Quiz",
     due: "Due {{date}}",
@@ -106,10 +117,12 @@ export const en = {
     homeSubtitle: "Games and quizzes from your teachers.",
     noAssignments: "No assignments yet. Check back later!",
     toDo: "To do ({{count}})",
-    caughtUp: "All caught up 🎉",
+    caughtUp: "All caught up",
     completedCount: "Completed ({{count}})",
   },
   progress: {
+    playSuggested: "Play the suggested game",
+    error: "Your progress didn't load.",
     subtitle: "How well you know each chapter, updated after every quiz.",
     practiseNext: "Practise next",
     reason: "Your mastery of “{{chapter}}” is {{pct}}%, your lowest. Practising it now gives the biggest gain.",
@@ -124,6 +137,13 @@ export const en = {
     byLocal: "Predictions by the built-in model.",
   },
   result: {
+    scoreOf: "{{score}} of {{total}} right",
+    correct: "Correct",
+    wrong: "Not quite",
+    skipped: "Not answered",
+    correctAnswer: "Correct answer",
+    yourPick: "Your answer",
+    backToList: "Back to my assignments",
     subtitle: "Your results",
     seeProgress: "See my progress",
     excellent: "Excellent work!",
@@ -133,6 +153,10 @@ export const en = {
     yourAnswer: "(your answer)",
   },
   quiz: {
+    position: "Question {{n}} of {{total}}",
+    answeredOf: "{{answered}} of {{total}} answered",
+    saved: "Your answers are kept on this device until you submit.",
+    backToList: "Back to my assignments",
     notFound: "Quiz not found",
     progress: "Question {{n}} of {{total}} · {{answered}} answered",
     submitting: "Submitting…",
@@ -140,6 +164,9 @@ export const en = {
     submit: "Submit quiz",
   },
   coach: {
+    label: "What are you preparing for?",
+    try: "Or try one of these",
+    checked: "What the coach looked at",
     subtitle: "Tell the coach what you are preparing for. It looks at your progress and your class notes, then makes a plan with games and a practice quiz.",
     placeholder: "e.g. Help me prepare for my acids test on Friday",
     planning: "Planning… (up to 30 s)",
@@ -158,6 +185,7 @@ export const en = {
     fromNotes: "From your class notes",
   },
   ask: {
+    label: "Your question",
     subtitle: "Answers come only from material your teachers uploaded, with the page they came from.",
     placeholder: "e.g. What colour does litmus turn in an acid?",
     thinking: "Thinking…",
@@ -168,6 +196,8 @@ export const en = {
     cached: "reused answer",
   },
   parent: {
+    ofSeven: "of 7",
+    error: "This summary didn't load.",
     noChildren: "No children are linked to your account yet. Ask the school to link them.",
     week: "The week of {{from}} to {{to}}",
     pickChild: "Choose a child",
@@ -183,6 +213,15 @@ export const en = {
     emailNote: "You also get this summary by email each week. You can turn emails off in the sidebar.",
   },
   people: {
+    editTitle: "Edit {{name}}",
+    newPasswordLabel: "New password",
+    newPasswordHint: "At least 8 characters. Give it to them in person; they are signed out everywhere.",
+    setPassword: "Set password",
+    passwordSet: "Password changed for {{name}}.",
+    unlinkNamed: "Remove {{subject}}, class {{cls}}",
+    assignSubjectLabel: "Assign a subject to {{name}}",
+    error: "People didn't load.",
+    list: "{{role}} in your school",
     subtitle: "Create accounts, assign teachers to subjects and link parents to their children.",
     tabs: { TEACHER: "Teachers", STUDENT: "Students", PARENT: "Parents" },
     add: { TEACHER: "Add a teacher", STUDENT: "Add a student", PARENT: "Add a parent" },
@@ -196,7 +235,7 @@ export const en = {
     noStudents: "Add students first, then link a parent to them.",
     classBadge: "Class {{name}}",
     remove: "Remove",
-    assignSubject: "+ Assign subject…",
+    assignSubject: "Assign a subject…",
     confirmDelete: "Delete {{name}}? Their answers, progress and AI questions are deleted too.",
     delete: "Delete",
     exportData: "Export data",
@@ -206,6 +245,10 @@ export const en = {
     privacyPending: "Has not accepted the privacy notice yet",
   },
   assignments: {
+    colStudent: "Student",
+    colStatus: "Status",
+    colScore: "Score",
+    error: "Your assignments didn't load.",
     subtitle: "Games and quizzes you have assigned, and who has completed them.",
     assignGame: "Assign a game",
     assignQuiz: "Assign a quiz",
@@ -220,11 +263,15 @@ export const en = {
     score: "Score {{score}}",
   },
   assign: {
+    dueHint: "Due by 11:59 pm on this day.",
     due: "Due date (optional)",
     assign: "Assign",
     noClass: "You are not assigned to any class yet.",
   },
   gameRepo: {
+    searchLabel: "Search",
+    filters: "Filter games",
+    error: "The games didn't load.",
     subtitle: "Curriculum-aligned games: the ChemAmaze collection plus your school's own Wordwall games.",
     add: "Add a Wordwall game",
     chapter: "Chapter / topic",
@@ -284,6 +331,9 @@ export const en = {
     noDrafts: "No drafts waiting. Generated questions appear here for review.",
   },
   questions: {
+    correctHint: "Choose the correct answer with the circle beside it.",
+    correctIs: "Correct answer: {{letter}}",
+    deleteNamed: "Delete question: {{name}}",
     subtitle: "Approved questions form your bank. Select some to build a quiz, then assign it to your class.",
     bank: "Question bank ({{count}})",
     write: "Write a question",
@@ -377,6 +427,9 @@ export const en = {
     },
   },
   dashboard: {
+    byFeature: "By feature",
+    school: "Your school",
+    error: "This didn't load.",
     subtitle: "School overview",
     stats: { classes: "classes", subjects: "subjects", teachers: "teachers", students: "students", documents: "documents", questions: "approved questions" },
     usage: "AI usage (last 30 days)",
@@ -388,7 +441,7 @@ export const en = {
     budget: "Tokens today of {{limit}} daily budget",
     cacheRate: "Answer cache hit rate ({{hits}} reused)",
     saved: "Tokens saved by the cache (est.)",
-    feedback: "Feedback 👍 / 👎",
+    feedback: "Helpful / not helpful",
     models: "Models used:",
     offlineNote: "No AI key is set, so AI features use the built-in offline engine (extractive answers and cloze questions). Set ANTHROPIC_API_KEY (primary) or GEMINI_API_KEY on the server to switch on AI.",
     callsCol: "Calls",
@@ -404,6 +457,7 @@ export const en = {
     summariesSent_other: "Summaries sent to {{count}} parents.",
   },
   school: {
+    deleteSubjectNamed: "Delete subject {{name}}",
     subtitle: "Set up your school structure. Teachers and students are linked to these.",
     addClass: "Add a class",
     addClassButton: "Add class",
@@ -419,6 +473,12 @@ export const en = {
     confirmClass: "Delete class {{name}} and its subjects?",
   },
   traces: {
+    helpful: "Helpful",
+    notHelpful: "Not helpful",
+    rating: "Rating",
+    details: "Details for this request",
+    filters: "Filter requests",
+    error: "The AI requests didn't load.",
     subtitle: "Every AI request: which model and prompt version ran, tokens, latency, cost, and what users thought of it.",
     feature: "Feature",
     allFeatures: "All features",
@@ -445,6 +505,7 @@ export const en = {
     noCalls: "None (answered from cache or offline engine).",
   },
   privacy: {
+    contents: "On this page",
     title: "Privacy notice",
     updated: "Last changed {{date}}",
     intro: "EduQuest helps your school set work, mark it, and show progress to students, teachers and parents. This page says what it keeps about you, why, who can see it and for how long.",
@@ -496,6 +557,8 @@ export const en = {
     thanks: "Thank you! Your note has been sent.",
   },
   adminFeedback: {
+    filter: "Show",
+    error: "The feedback didn't load.",
     subtitle: "Notes from teachers, students and parents during the pilot. Mark each one when you have read it, and done when it is dealt with.",
     empty: "No feedback yet.",
     all: "All",

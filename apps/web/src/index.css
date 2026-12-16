@@ -1,6 +1,241 @@
+@import "./fonts.css";
 @import "tailwindcss";
 
-/* Tamil text (Phase 2.5): system Tamil fonts on Windows, Android and macOS. */
+/*
+ * Kolam design tokens (UI redesign, Phase 2). See apps/web/DESIGN.md.
+ * Light is the default. Dark tokens are ready under [data-theme="dark"]; they are switched on
+ * once every page uses the semantic tokens below instead of raw palette classes.
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  /* Type: Anek Tamil (headings) and Hind Madurai (body) cover Latin and Tamil. */
+  --font-sans: "Hind Madurai", "Nirmala UI", "Noto Sans Tamil", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Anek Tamil", "Hind Madurai", "Nirmala UI", ui-sans-serif, system-ui, sans-serif;
+
+  /* Scale: 13px floor (Tamil needs it), 15px body, display steps for page titles. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.25;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 1.15;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 1.1;
+  --text-4xl: 2.5rem;
+  --text-4xl--line-height: 1.05;
+
+  /* Semantic colours: use these in new and redesigned code. */
+  --color-ground: #f7f8f5; /* rice-flour white: the page */
+  --color-surface: #ffffff; /* panels, lists, inputs */
+  --color-sunk: #eef1ed; /* wells, tracks, hover */
+  --color-ink: #16201b;
+  --color-ink-muted: #4e5b54;
+  --color-seam: #dde3df; /* hairline dividers between panels */
+  --color-seam-strong: #7e8c84; /* control borders, 3:1 on white */
+  --color-rail: #1d4537; /* washed-threshold green: the app shell */
+  --color-rail-deep: #163729;
+  --color-rail-ink: #b9d3c6; /* text on the rail, 6.7:1 */
+  --color-action: #a3154e; /* kumkum: primary actions, links, focus */
+  --color-action-hover: #86103f;
+  --color-action-tint: #fbeff4;
+  --color-on-action: #ffffff;
+  --color-turmeric: #f2b430; /* attention: due soon, unread, the kolam loop */
+  --color-turmeric-deep: #b07a00; /* turmeric that must reach 3:1 (dots, fills) */
+  --color-turmeric-ink: #875400; /* turmeric text */
+  --color-turmeric-tint: #fdf6e3;
+  --color-done: #256b43;
+  --color-done-fill: #2f7d4f;
+  --color-done-tint: #eef6f0;
+  --color-late: #b0281c;
+  --color-late-hover: #8e1f15;
+  --color-late-tint: #fceeec;
+
+  /* The incumbent palette classes, remapped onto Kolam so pages not yet redesigned already match. */
+  --color-slate-50: #f7f8f5;
+  --color-slate-100: #eef1ed;
+  --color-slate-200: #dde3df;
+  --color-slate-300: #c3ccc6;
+  --color-slate-400: #5f6b64;
+  --color-slate-500: #4e5b54;
+  --color-slate-600: #3e4a44;
+  --color-slate-700: #2f3934;
+  --color-slate-800: #222b27;
+  --color-slate-900: #16201b;
+  --color-slate-950: #0e1713;
+  --color-indigo-50: #fbeff4;
+  --color-indigo-100: #f6dce7;
+  --color-indigo-200: #edb6cc;
+  --color-indigo-300: #e089ac;
+  --color-indigo-400: #cf5487;
+  --color-indigo-500: #b92a66;
+  --color-indigo-600: #a3154e;
+  --color-indigo-700: #86103f;
+  --color-indigo-800: #6a0d32;
+  --color-indigo-900: #4f0a26;
+  --color-indigo-950: #33061a;
+  --color-emerald-50: #eef6f0;
+  --color-emerald-100: #ddeee2;
+  --color-emerald-200: #b9dcc4;
+  --color-emerald-300: #8fc6a2;
+  --color-emerald-400: #5fa77a;
+  --color-emerald-500: #2f7d4f;
+  --color-emerald-600: #2a7449;
+  --color-emerald-700: #256b43;
+  --color-emerald-800: #1d5535;
+  --color-emerald-900: #163f28;
+  --color-emerald-950: #0d2618;
+  --color-amber-50: #fdf6e3;
+  --color-amber-100: #fbebc2;
+  --color-amber-200: #f7d88a;
+  --color-amber-300: #f2c35a;
+  --color-amber-400: #f2b430;
+  --color-amber-500: #d89a12;
+  --color-amber-600: #b07a00;
+  --color-amber-700: #875400;
+  --color-amber-800: #6b4300;
+  --color-amber-900: #4f3300;
+  --color-amber-950: #362200;
+  --color-rose-50: #fceeec;
+  --color-rose-100: #f9dcd8;
+  --color-rose-200: #f2b8b0;
+  --color-rose-300: #e88c80;
+  --color-rose-400: #dc6152;
+  --color-rose-500: #c8402f;
+  --color-rose-600: #b0281c;
+  --color-rose-700: #922017;
+  --color-rose-800: #741a13;
+  --color-rose-900: #58140f;
+  --color-rose-950: #380c09;
+  --color-sky-50: #f1f5f2;
+
+  /* Shape: 6px controls, 10px panels, 14px dialogs. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 10px;
+  --radius-2xl: 14px;
+
+  /* Depth: panels sit on hairline seams, not shadows. Only things that float get a shadow. */
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 4px 12px -4px rgb(22 32 27 / 0.14);
+  --shadow-lg: 0 12px 32px -8px rgb(22 32 27 / 0.2);
+  --shadow-xl: 0 20px 48px -12px rgb(22 32 27 / 0.28);
+
+  /* Motion: short and decelerating. Everything collapses to instant under reduced motion. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --animate-kolam-draw: kolam-draw 480ms var(--ease-out) both;
+  --animate-rise: rise 180ms var(--ease-out) both;
+  --animate-spin: spin 900ms linear infinite;
+
+  @keyframes kolam-draw {
+    from { stroke-dashoffset: var(--kolam-length, 200); }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+[data-theme="dark"] {
+  --color-ground: #0e1713;
+  --color-surface: #16221d;
+  --color-sunk: #1e2c26;
+  --color-ink: #e6ece8;
+  --color-ink-muted: #a3b3aa;
+  --color-seam: #2a3a33;
+  --color-seam-strong: #6f8279;
+  --color-rail: #0b1310;
+  --color-rail-deep: #070d0a;
+  --color-rail-ink: #a3b3aa;
+  --color-action: #f08ab4;
+  --color-action-hover: #f5a9c8;
+  --color-action-tint: #3a1527;
+  --color-on-action: #1a0710;
+  --color-turmeric-ink: #f2c35a;
+  --color-turmeric-tint: #2e2510;
+  --color-done: #8fc6a2;
+  --color-done-tint: #15291e;
+  --color-late: #f2a197;
+  --color-late-hover: #f6bdb5;
+  --color-late-tint: #331714;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    accent-color: var(--color-action);
+    caret-color: var(--color-action);
+    scrollbar-color: var(--color-seam-strong) transparent;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--color-turmeric);
+    color: var(--color-ink);
+  }
+  /* One visible focus ring everywhere, for keyboard users only. */
+  :focus-visible {
+    outline: 3px solid var(--focus-ring, var(--color-action));
+    outline-offset: 2px;
+  }
+  /* Kumkum is 1.4:1 on the green rail; turmeric is 5.8:1. */
+  .on-rail {
+    --focus-ring: var(--color-turmeric);
+  }
+  dialog {
+    --focus-ring: var(--color-action); /* dialogs are white even when opened from the rail */
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  dialog::backdrop {
+    background: rgb(14 23 19 / 0.5);
+  }
+}
+
+/* Tamil text (Phase 2.5): the Kolam body face first, then system Tamil fonts on Windows, Android and macOS. */
 :lang(ta) {
-  font-family: ui-sans-serif, system-ui, "Nirmala UI", "Noto Sans Tamil", "Tamil Sangam MN", sans-serif;
+  font-family: "Hind Madurai", ui-sans-serif, system-ui, "Nirmala UI", "Noto Sans Tamil", "Tamil Sangam MN", sans-serif;
+}
+:lang(ta) h1,
+:lang(ta) h2,
+:lang(ta) h3,
+:lang(ta) .font-display {
+  font-family: var(--font-display);
+  line-height: 1.3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

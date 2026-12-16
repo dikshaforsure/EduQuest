@@ -37,27 +37,27 @@ export function Register() {
 
   return (
     <AuthShell title={t("auth.registerSchool")}>
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={submit} className="space-y-5">
         <Field label={t("auth.schoolName")}>
-          <Input value={form.schoolName} onChange={set("schoolName")} required />
+          <Input autoComplete="organization" value={form.schoolName} onChange={set("schoolName")} required />
         </Field>
         <Field label={t("auth.adminName")}>
-          <Input value={form.name} onChange={set("name")} required />
+          <Input autoComplete="name" value={form.name} onChange={set("name")} required />
         </Field>
         <Field label={t("common.email")}>
-          <Input type="email" value={form.email} onChange={set("email")} required />
+          <Input type="email" autoComplete="email" value={form.email} onChange={set("email")} required />
         </Field>
         <Field label={t("common.password")} hint={t("auth.passwordHint")}>
           <Input type="password" autoComplete="new-password" value={form.password} onChange={set("password")} minLength={8} required />
         </Field>
         <ErrorText error={error} />
-        <Button type="submit" disabled={busy} className="w-full">
+        <Button type="submit" busy={busy} className="w-full">
           {busy ? t("auth.creating") : t("auth.createSchool")}
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm text-slate-500">
+      <p className="mt-8 border-t border-seam pt-6 text-ink-muted">
         {t("auth.alreadyRegistered")}{" "}
-        <Link to="/login" className="font-medium text-indigo-600 hover:underline">
+        <Link to="/login" className="font-semibold text-action underline underline-offset-4 hover:text-action-hover">
           {t("auth.signIn")}
         </Link>
       </p>

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, qs } from "../../api";
 import type { Question, Quiz } from "../../types";
-import { Badge, Button, Card, Empty, ErrorText, Field, Input, PageHeader, Textarea } from "../../components/ui";
+import { Badge, Button, Card, Empty, ErrorText, Field, IconButton, Input, PageHeader, Skeleton, Textarea, cx, useConfirm } from "../../components/ui";
 import { SubjectPicker, useSubjects } from "../../components/SubjectPicker";
 import { AssignForm } from "./AssignDialog";
 
@@ -44,6 +44,7 @@ export function TeacherQuestions() {
   });
   const delQ = useMutation({ mutationFn: (id: string) => api.del(`/questions/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: ["questions"] }) });
   const [assigning, setAssigning] = useState<string | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const byChapter = Object.entries(
@@ -52,90 +53,109 @@ export function TeacherQuestions() {
 
   return (
     <>
-      <PageHeader
-        title={t("nav.questions")}
-        subtitle={t("questions.subtitle")}
-        action={<SubjectPicker value={subjectId} onChange={setSubjectId} />}
-      />
-      <div className="grid gap-6 xl:grid-cols-3">
-        <div className="space-y-6 xl:col-span-2">
-          <Card
-            title={t("questions.bank", { count: approved.data?.length ?? 0 })}
-            action={
-              <Button variant="secondary" onClick={() => setShowManual(!showManual)}>
-                {showManual ? t("common.close") : t("questions.write")}
-              </Button>
-            }
-          >
-            {showManual && (
-              <form
-                className="mb-4 space-y-2 rounded-lg bg-slate-50 p-3"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  addQ.mutate();
-                }}
-              >
-                <Input placeholder={t("gameRepo.chapter")} value={manual.chapter} onChange={(e) => setManual({ ...manual, chapter: e.target.value })} required />
-                <Textarea rows={2} placeholder={t("questions.question")} value={manual.prompt} onChange={(e) => setManual({ ...manual, prompt: e.target.value })} required />
-                {manual.options.map((o, i) => (
-                  <div key={i} className="flex items-center gap-2">
-                    <input type="radio" name="correct" checked={manual.correctIndex === i} onChange={() => setManual({ ...manual, correctIndex: i })} title={t("questions.correct")} />
-                    <Input
-                      placeholder={t("questions.option", { letter: String.fromCharCode(65 + i) })}
-                      value={o}
-                      onChange={(e) => setManual({ ...manual, options: manual.options.map((x, j) => (j === i ? e.target.value : x)) })}
-                      required
-                    />
-                  </div>
-                ))}
-                <Textarea rows={2} placeholder={t("questions.explanationHint")} value={manual.explanation} onChange={(e) => setManual({ ...manual, explanation: e.target.value })} />
-                <ErrorText error={addQ.error} />
-                <Button disabled={addQ.isPending}>{t("questions.addToBank")}</Button>
-              </form>
-            )}
-            {!byChapter.length ? (
-              <Empty>{t("questions.empty")}</Empty>
-            ) : (
-              byChapter.map(([chapter, qs_]) => (
-                <div key={chapter} className="mb-4">
-                  <h3 className="mb-2 text-sm font-semibold text-slate-600">{chapter}</h3>
-                  <div className="space-y-2">
-                    {qs_.map((q) => (
-                      <label key={q.id} className="flex cursor-pointer gap-3 rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
-                        <input type="checkbox" checked={picked.includes(q.id)} onChange={() => toggle(q.id)} />
-                        <div className="flex-1 text-sm">
-                          <div className="font-medium">{q.prompt}</div>
-                          <OutcomeTags tags={q.outcomes} />
-                          <div className="text-slate-500">{t("questions.answer", { answer: q.options[q.correctIndex] })}</div>
-                        </div>
-                        {q.irtB !== null && q.irtN >= 20 && (
-                          <Badge tone={q.irtB < -0.5 ? "green" : q.irtB > 0.5 ? "amber" : "indigo"}>
-                            {q.irtB < -0.5 ? t("difficulty.easy") : q.irtB > 0.5 ? t("difficulty.hard") : t("difficulty.medium")}
-                          </Badge>
-                        )}
-                        {q.origin === "AI" && <Badge tone="indigo">AI</Badge>}
-                        <button
-                          type="button"
-                          className="text-xs text-slate-400 hover:text-rose-600"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            if (confirm(t("questions.confirmDelete"))) delQ.mutate(q.id);
-                          }}
-                        >
-                          {t("common.delete")}
-                        </button>
-                      </label>
-                    ))}
-                  </div>
+      <PageHeader title={t("nav.questions")} subtitle={t("questions.subtitle")} action={<SubjectPicker value={subjectId} onChange={setSubjectId} />} />
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:gap-6">
+        <section aria-labelledby="bank" className="min-w-0">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="bank" className="text-lg font-semibold">{t("questions.bank", { count: approved.data?.length ?? 0 })}</h2>
+            <Button variant={showManual ? "secondary" : "primary"} onClick={() => setShowManual(!showManual)} aria-expanded={showManual}>
+              {showManual ? t("common.close") : t("questions.write")}
+            </Button>
+          </div>
+          {showManual && (
+            <form
+              className="mb-6 space-y-4 rounded-xl border border-seam bg-surface p-4 sm:p-5"
+              onSubmit={(e) => {
+                e.preventDefault();
+                addQ.mutate();
+              }}
+            >
+              <Field label={t("gameRepo.chapter")}>
+                <Input value={manual.chapter} onChange={(e) => setManual({ ...manual, chapter: e.target.value })} required />
+              </Field>
+              <Field label={t("questions.question")}>
+                <Textarea rows={2} value={manual.prompt} onChange={(e) => setManual({ ...manual, prompt: e.target.value })} required />
+              </Field>
+              <fieldset className="space-y-3">
+                <legend className="mb-2 text-sm text-ink-muted">{t("questions.correctHint")}</legend>
+                {manual.options.map((o, i) => {
+                  const letter = String.fromCharCode(65 + i);
+                  return (
+                    <div key={i} className="flex items-end gap-3">
+                      <input
+                        type="radio"
+                        name="correct"
+                        checked={manual.correctIndex === i}
+                        onChange={() => setManual({ ...manual, correctIndex: i })}
+                        aria-label={t("questions.correctIs", { letter })}
+                        className="mb-3 size-5 shrink-0 accent-action"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <Field label={t("questions.option", { letter })}>
+                          <Input value={o} onChange={(e) => setManual({ ...manual, options: manual.options.map((x, j) => (j === i ? e.target.value : x)) })} required />
+                        </Field>
+                      </div>
+                    </div>
+                  );
+                })}
+              </fieldset>
+              <Field label={t("questions.explanationHint")}>
+                <Textarea rows={2} value={manual.explanation} onChange={(e) => setManual({ ...manual, explanation: e.target.value })} />
+              </Field>
+              <ErrorText error={addQ.error} />
+              <Button busy={addQ.isPending}>{t("questions.addToBank")}</Button>
+            </form>
+          )}
+          {approved.isLoading ? (
+            <Skeleton className="h-48 rounded-xl" />
+          ) : !byChapter.length ? (
+            <Empty>{t("questions.empty")}</Empty>
+          ) : (
+            <div className="space-y-6">
+              {byChapter.map(([chapter, qs_]) => (
+                <div key={chapter}>
+                  <h3 className="mb-2 text-sm font-semibold text-ink-muted" style={{ fontFamily: "var(--font-sans)" }}>{chapter}</h3>
+                  <ul className="divide-y divide-seam rounded-xl border border-seam bg-surface">
+                    {qs_.map((q) => {
+                      const cb = `pick-${q.id}`;
+                      return (
+                        <li key={q.id} className={cx("flex gap-3 px-4 py-3 transition-colors duration-150", picked.includes(q.id) && "bg-action-tint")}>
+                          <input id={cb} type="checkbox" checked={picked.includes(q.id)} onChange={() => toggle(q.id)} className="mt-1 size-5 shrink-0 accent-action" />
+                          <div className="min-w-0 flex-1">
+                            <label htmlFor={cb} className="block cursor-pointer font-semibold text-pretty">{q.prompt}</label>
+                            <OutcomeTags tags={q.outcomes} />
+                            <p className="mt-1 text-sm text-ink-muted">{t("questions.answer", { answer: q.options[q.correctIndex] })}</p>
+                            <p className="mt-1.5 flex flex-wrap gap-1.5 empty:hidden">
+                              {q.irtB !== null && q.irtN >= 20 && (
+                                <Badge tone={q.irtB < -0.5 ? "green" : q.irtB > 0.5 ? "amber" : "slate"}>
+                                  {q.irtB < -0.5 ? t("difficulty.easy") : q.irtB > 0.5 ? t("difficulty.hard") : t("difficulty.medium")}
+                                </Badge>
+                              )}
+                              {q.origin === "AI" && <Badge tone="indigo">AI</Badge>}
+                            </p>
+                          </div>
+                          <IconButton
+                            icon="trash"
+                            label={t("questions.deleteNamed", { name: q.prompt.slice(0, 60) })}
+                            className="shrink-0 text-ink-muted hover:bg-late-tint hover:text-late"
+                            onClick={async () => {
+                              if (await confirm({ title: t("questions.confirmDelete"), body: q.prompt, confirmLabel: t("common.delete") })) delQ.mutate(q.id);
+                            }}
+                          />
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </div>
-              ))
-            )}
-          </Card>
-        </div>
-        <div className="space-y-6">
+              ))}
+            </div>
+          )}
+        </section>
+
+        <div className="space-y-8 xl:sticky xl:top-6 xl:self-start">
           <Card title={t("questions.build")}>
             <form
-              className="space-y-3"
+              className="space-y-4"
               onSubmit={(e) => {
                 e.preventDefault();
                 createQuiz.mutate();
@@ -144,37 +164,39 @@ export function TeacherQuestions() {
               <Field label={t("questions.quizTitle")}>
                 <Input value={quizTitle} onChange={(e) => setQuizTitle(e.target.value)} placeholder={t("questions.quizPlaceholder")} required />
               </Field>
-              <p className="text-sm text-slate-500">{t("questions.selected", { count: picked.length })}</p>
+              <p className="text-sm text-ink-muted" aria-live="polite">{t("questions.selected", { count: picked.length })}</p>
               <ErrorText error={createQuiz.error} />
-              <Button disabled={!picked.length || createQuiz.isPending}>{t("questions.create")}</Button>
+              <Button busy={createQuiz.isPending} disabled={!picked.length}>{t("questions.create")}</Button>
             </form>
           </Card>
-          <Card title={t("questions.quizzes")}>
+          <section aria-labelledby="quizzes">
+            <h2 id="quizzes" className="mb-3 text-lg font-semibold">{t("questions.quizzes")}</h2>
             {!quizzes.data?.length ? (
               <Empty>{t("questions.noQuizzes")}</Empty>
             ) : (
-              <div className="space-y-3">
+              <ul className="divide-y divide-seam rounded-xl border border-seam bg-surface">
                 {quizzes.data.map((z) => (
-                  <div key={z.id} className="rounded-lg border border-slate-200 p-3">
-                    <div className="flex items-center gap-2">
-                      <div className="flex-1">
-                        <div className="font-medium">{z.title}</div>
-                        <div className="text-xs text-slate-500">{t("questions.count", { count: z._count.questions })}</div>
+                  <li key={z.id} className="px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold">{z.title}</p>
+                        <p className="text-sm text-ink-muted">{t("questions.count", { count: z._count.questions })}</p>
                       </div>
-                      <Button variant="secondary" onClick={() => setAssigning(assigning === z.id ? null : z.id)}>
+                      <Button variant="secondary" onClick={() => setAssigning(assigning === z.id ? null : z.id)} aria-expanded={assigning === z.id}>
                         {t("assign.assign")}
                       </Button>
                     </div>
                     {assigning === z.id && (
                       <AssignForm type="QUIZ" refId={z.id} defaultTitle={z.title} classIds={classId ? [classId] : undefined} onDone={() => setAssigning(null)} />
                     )}
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
-          </Card>
+          </section>
         </div>
       </div>
+      {confirmDialog}
     </>
   );
 }

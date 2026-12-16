@@ -16,14 +16,17 @@ export function SubjectPicker({ value, onChange }: { value: string; onChange: (i
   useEffect(() => {
     if (!value && data[0]) onChange(data[0].id);
   }, [data, value, onChange]);
-  if (!data.length) return <p className="text-sm text-slate-500">{t("subjects.none")}</p>;
+  if (!data.length) return <p className="max-w-xs text-sm text-ink-muted">{t("subjects.none")}</p>;
   return (
-    <Select value={value} onChange={(e) => onChange(e.target.value)} className="max-w-xs">
-      {data.map((s) => (
-        <option key={s.id} value={s.id}>
-          {t("subjects.option", { subject: s.name, className: s.class.name })}
-        </option>
-      ))}
-    </Select>
+    <label className="block w-full min-w-0 sm:w-72">
+      <span className="mb-1.5 block text-sm font-semibold text-ink">{t("common.subject")}</span>
+      <Select value={value} onChange={(e) => onChange(e.target.value)}>
+        {data.map((s) => (
+          <option key={s.id} value={s.id}>
+            {t("subjects.option", { subject: s.name, className: s.class.name })}
+          </option>
+        ))}
+      </Select>
+    </label>
   );
 }

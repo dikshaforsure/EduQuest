@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, qs } from "../../api";
 import type { DocumentRow, Question } from "../../types";
-import { Badge, Button, Card, Empty, ErrorText, Field, Input, PageHeader, Select } from "../../components/ui";
+import { Button, Card, Empty, ErrorText, Field, Input, Notice, PageHeader, Select, Skeleton } from "../../components/ui";
 import { SubjectPicker } from "../../components/SubjectPicker";
 import { QuestionEditor } from "./QuestionEditor";
 
@@ -48,12 +48,12 @@ export function TeacherCopilot() {
         subtitle={t("copilot.subtitle")}
         action={<SubjectPicker value={subjectId} onChange={setSubjectId} />}
       />
-      <Card title={t("copilot.generate")} className="mb-6">
+      <Card title={t("copilot.generate")} className="mb-8">
         {!ready.length ? (
           <Empty>{t("copilot.noDocs")}</Empty>
         ) : (
           <form
-            className="grid gap-3 md:grid-cols-5"
+            className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.2fr_1.3fr_0.7fr_0.8fr_auto]"
             onSubmit={(e) => {
               e.preventDefault();
               gen.mutate();
@@ -86,33 +86,41 @@ export function TeacherCopilot() {
                 <option value="hard">{t("difficulty.hard")}</option>
               </Select>
             </Field>
-            <div className="flex items-end">
-              <Button disabled={gen.isPending}>{gen.isPending ? t("copilot.generating") : t("copilot.generateDrafts")}</Button>
+            <div className="flex items-start sm:col-span-2 xl:col-span-1 xl:pt-[1.625rem]">
+              <Button busy={gen.isPending}>{gen.isPending ? t("copilot.generating") : t("copilot.generateDrafts")}</Button>
             </div>
-            <div className="md:col-span-5">
+            <div className="space-y-2 empty:hidden sm:col-span-2 xl:col-span-5">
               <ErrorText error={gen.error} />
-              {gen.data && (
-                <p className="text-sm text-slate-600">
+              {gen.data && !gen.isPending && (
+                <Notice>
                   {t("copilot.created", { count: gen.data.created })}
                   {gen.data.rejected > 0 && ` ${t("copilot.discarded", { count: gen.data.rejected })}`}{" "}
-                  <Badge tone={gen.data.mode === "offline" ? "amber" : "green"}>{gen.data.mode === "offline" ? t("copilot.offline") : gen.data.mode === "claude" ? "Claude" : "Gemini"}</Badge>
-                </p>
+                  <span className="font-semibold">{gen.data.mode === "offline" ? t("copilot.offline") : gen.data.mode === "claude" ? "Claude" : "Gemini"}</span>
+                </Notice>
               )}
             </div>
           </form>
         )}
       </Card>
-      <Card title={t("copilot.drafts", { count: drafts.data?.length ?? 0 })}>
-        {!drafts.data?.length ? (
+      <section aria-labelledby="drafts">
+        <h2 id="drafts" className="mb-3 text-lg font-semibold">{t("copilot.drafts", { count: drafts.data?.length ?? 0 })}</h2>
+        {drafts.isLoading ? (
+          <Skeleton className="h-40 rounded-xl" />
+        ) : drafts.isError ? (
+          <div className="space-y-3">
+            <ErrorText error={drafts.error} />
+            <Button variant="secondary" onClick={() => drafts.refetch()}>{t("common.retry")}</Button>
+          </div>
+        ) : !drafts.data?.length ? (
           <Empty>{t("copilot.noDrafts")}</Empty>
         ) : (
-          <div className="space-y-3">
+          <ul className="divide-y divide-seam rounded-xl border border-seam bg-surface">
             {drafts.data.map((q) => (
               <QuestionEditor key={q.id} q={q} />
             ))}
-          </div>
+          </ul>
         )}
-      </Card>
+      </section>
     </>
   );
 }

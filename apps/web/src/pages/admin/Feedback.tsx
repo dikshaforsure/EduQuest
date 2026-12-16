@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FEEDBACK_STATUSES, type FeedbackKind, type FeedbackStatus, type Role } from "@eduquest/shared";
 import { api, qs } from "../../api";
-import { Badge, Button, Card, Empty, ErrorText, Loading, PageHeader } from "../../components/ui";
+import { Badge, Button, Empty, ErrorText, PageHeader, Skeleton, cx } from "../../components/ui";
+import { Icon } from "../../components/icons";
 
 interface Row {
   id: string;
@@ -15,7 +16,7 @@ interface Row {
   userName: string;
   createdAt: string;
 }
-const TONE = { problem: "rose", idea: "indigo", praise: "green" } as const;
+const TONE = { problem: "rose", idea: "amber", praise: "green" } as const;
 
 /** Pilot feedback for the school (Phase 3.5): read it, then mark it seen and done. */
 export function AdminFeedback() {
@@ -32,40 +33,63 @@ export function AdminFeedback() {
   return (
     <>
       <PageHeader title={t("nav.feedback")} subtitle={t("adminFeedback.subtitle")} />
-      <div role="group" className="mb-4 flex gap-2">
+      <div role="group" aria-label={t("adminFeedback.filter")} className="mb-6 inline-flex flex-wrap rounded-lg border border-seam-strong bg-surface p-1">
         {filters.map((f) => (
-          <Button key={f || "all"} type="button" variant={status === f ? "primary" : "secondary"} aria-pressed={status === f} onClick={() => setStatus(f)}>
+          <button
+            key={f || "all"}
+            type="button"
+            aria-pressed={status === f}
+            onClick={() => setStatus(f)}
+            className={cx(
+              "min-h-11 rounded-md px-4 font-semibold transition-colors duration-150",
+              status === f ? "bg-rail text-white" : "text-ink-muted hover:bg-sunk hover:text-ink",
+            )}
+          >
             {f ? t(`adminFeedback.statuses.${f}`) : t("adminFeedback.all")}
-          </Button>
+          </button>
         ))}
       </div>
-      <ErrorText error={list.error ?? mark.error} />
+      <div className="mb-4 empty:hidden">
+        <ErrorText error={mark.error} />
+      </div>
       {list.isLoading ? (
-        <Loading />
+        <Skeleton className="h-48 rounded-xl" />
+      ) : list.isError ? (
+        <div className="space-y-3">
+          <ErrorText error={list.error} />
+          <Button variant="secondary" onClick={() => list.refetch()}>{t("common.retry")}</Button>
+        </div>
       ) : !list.data?.length ? (
         <Empty>{t("adminFeedback.empty")}</Empty>
       ) : (
-        <div className="space-y-3">
+        <ul className="divide-y divide-seam rounded-xl border border-seam bg-surface">
           {list.data.map((f) => (
-            <Card key={f.id}>
-              <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+            <li key={f.id} className="px-4 py-4 sm:px-5">
+              <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <Badge tone={TONE[f.kind]}>{t(`pilotFeedback.kinds.${f.kind}`)}</Badge>
-                <Badge>{t(`adminFeedback.statuses.${f.status}`)}</Badge>
-                <span>{t("adminFeedback.from", { name: f.userName, role: t(`roles.${f.role}`), page: f.page })}</span>
-                <span>{new Date(f.createdAt).toLocaleString(i18n.language === "ta" ? "ta-IN" : "en-IN")}</span>
+                <span className={cx("text-sm font-semibold", f.status === "new" ? "text-action" : f.status === "done" ? "text-done" : "text-ink-muted")}>
+                  {t(`adminFeedback.statuses.${f.status}`)}
+                </span>
+                <span className="text-sm text-ink-muted">{t("adminFeedback.from", { name: f.userName, role: t(`roles.${f.role}`), page: f.page })}</span>
+                <time dateTime={f.createdAt} className="text-sm text-ink-muted">
+                  {new Date(f.createdAt).toLocaleString(i18n.language === "ta" ? "ta-IN" : "en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                </time>
               </div>
-              <p className="whitespace-pre-wrap text-sm text-slate-800">{f.message}</p>
-              <div className="mt-3 flex gap-2">
-                {f.status === "new" && (
-                  <Button type="button" variant="secondary" onClick={() => mark.mutate({ id: f.id, to: "seen" })}>{t("adminFeedback.markSeen")}</Button>
-                )}
-                {f.status !== "done" && (
-                  <Button type="button" variant="secondary" onClick={() => mark.mutate({ id: f.id, to: "done" })}>{t("adminFeedback.markDone")}</Button>
-                )}
-              </div>
-            </Card>
+              <p className="max-w-[70ch] whitespace-pre-wrap text-pretty">{f.message}</p>
+              {f.status !== "done" && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {f.status === "new" && (
+                    <Button type="button" variant="ghost" onClick={() => mark.mutate({ id: f.id, to: "seen" })}>{t("adminFeedback.markSeen")}</Button>
+                  )}
+                  <Button type="button" variant="secondary" busy={mark.isPending && mark.variables?.id === f.id && mark.variables.to === "done"} onClick={() => mark.mutate({ id: f.id, to: "done" })}>
+                    <Icon name="check" size={18} />
+                    {t("adminFeedback.markDone")}
+                  </Button>
+                </div>
+              )}
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </>
   );

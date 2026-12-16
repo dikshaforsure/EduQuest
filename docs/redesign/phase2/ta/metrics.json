@@ -1,0 +1,725 @@
+[
+ {
+  "name": "login",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 7,
+  "under44": 0,
+  "smallest": [],
+  "mainWidth": 375,
+  "h1": "உள்நுழை"
+ },
+ {
+  "name": "register",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 9,
+  "under44": 1,
+  "smallest": [
+   "a:உள்நுழை 84x22"
+  ],
+  "mainWidth": 375,
+  "h1": "உங்கள் பள்ளியைப் பதிவு செய்யுங்கள்"
+ },
+ {
+  "name": "privacy",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 3,
+  "under44": 1,
+  "smallest": [
+   "a:← பின்செல் 86x23"
+  ],
+  "mainWidth": null,
+  "h1": "தனியுரிமை அறிவிப்பு"
+ },
+ {
+  "name": "student-home",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 17,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "என் பணிகள்"
+ },
+ {
+  "name": "student-home-game-open",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 19,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "a:Wordwall-இல் திற ↗ 125x18"
+  ],
+  "mainWidth": 375,
+  "h1": "என் பணிகள்"
+ },
+ {
+  "name": "student-quiz",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 13,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "Acids and bases check"
+ },
+ {
+  "name": "student-result",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 9,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "Litmus warm-up"
+ },
+ {
+  "name": "student-progress",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 7,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "என் முன்னேற்றம்"
+ },
+ {
+  "name": "student-coach",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 12,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "படிப்பு வழிகாட்டி"
+ },
+ {
+  "name": "student-ask",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 10,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "பாடத்திட்டத்திடம் கேளுங்கள்"
+ },
+ {
+  "name": "dialog-change-password",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 17,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "என் பணிகள்"
+ },
+ {
+  "name": "teacher-assignments",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 15,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "பணிகள்"
+ },
+ {
+  "name": "teacher-games",
+  "width": 375,
+  "overflow": 21,
+  "interactive": 44,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "விளையாட்டுக் களஞ்சியம்"
+ },
+ {
+  "name": "teacher-documents",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 8,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 278x23"
+  ],
+  "mainWidth": 375,
+  "h1": "ஆவணங்கள்"
+ },
+ {
+  "name": "teacher-copilot",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 4,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "AI உதவியாளர்"
+ },
+ {
+  "name": "teacher-questions",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 17,
+  "under44": 9,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 13x68",
+   "button:நீக்கு 34x68",
+   "input: 13x45",
+   "button:நீக்கு 34x45",
+   "input: 13x68"
+  ],
+  "mainWidth": 375,
+  "h1": "கேள்விகள் & வினாடி வினாக்கள்"
+ },
+ {
+  "name": "teacher-insights",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 4,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "வகுப்பு நுண்ணறிவு"
+ },
+ {
+  "name": "teacher-quality",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 5,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "கேள்வித் தரம்"
+ },
+ {
+  "name": "teacher-ask",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 6,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "பாடத்திட்டத்திடம் கேளுங்கள்"
+ },
+ {
+  "name": "dialog-feedback",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 35,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 375,
+  "h1": "பணிகள்"
+ },
+ {
+  "name": "dialog-menu",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 30,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 375,
+  "h1": "பணிகள்"
+ },
+ {
+  "name": "popover-notifications",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 15,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "பணிகள்"
+ },
+ {
+  "name": "admin-dashboard",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 5,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "Demo Public School"
+ },
+ {
+  "name": "admin-school",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 19,
+  "under44": 5,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "button:× 6x19",
+   "button:× 6x19",
+   "input: 13x13",
+   "input: 13x13"
+  ],
+  "mainWidth": 375,
+  "h1": "வகுப்புகள் & பாடங்கள்"
+ },
+ {
+  "name": "admin-people",
+  "width": 375,
+  "overflow": 35,
+  "interactive": 16,
+  "under44": 3,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "button:× 6x19",
+   "a:தரவை ஏற்றுமதி செய் 165x23"
+  ],
+  "mainWidth": 375,
+  "h1": "பயனர்கள்"
+ },
+ {
+  "name": "admin-traces",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 6,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "AI பதிவுகள்"
+ },
+ {
+  "name": "admin-feedback",
+  "width": 375,
+  "overflow": 101,
+  "interactive": 7,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "கருத்துகள்"
+ },
+ {
+  "name": "parent-home",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 3,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "என் குழந்தைகள்"
+ },
+ {
+  "name": "login",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 7,
+  "under44": 0,
+  "smallest": [],
+  "mainWidth": 698,
+  "h1": "உள்நுழை"
+ },
+ {
+  "name": "register",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 9,
+  "under44": 1,
+  "smallest": [
+   "a:உள்நுழை 84x22"
+  ],
+  "mainWidth": 698,
+  "h1": "உங்கள் பள்ளியைப் பதிவு செய்யுங்கள்"
+ },
+ {
+  "name": "privacy",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 3,
+  "under44": 1,
+  "smallest": [
+   "a:← பின்செல் 86x23"
+  ],
+  "mainWidth": null,
+  "h1": "தனியுரிமை அறிவிப்பு"
+ },
+ {
+  "name": "student-home",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 22,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "என் பணிகள்"
+ },
+ {
+  "name": "student-home-game-open",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 24,
+  "under44": 3,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18",
+   "a:Wordwall-இல் திற ↗ 125x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "என் பணிகள்"
+ },
+ {
+  "name": "student-quiz",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 18,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Acids and bases check"
+ },
+ {
+  "name": "student-result",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 14,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Litmus warm-up"
+ },
+ {
+  "name": "student-progress",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 12,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "என் முன்னேற்றம்"
+ },
+ {
+  "name": "student-coach",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 17,
+  "under44": 5,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18",
+   "button:அமிலங்கள் தேர்வுக்குத் த 310x29",
+   "button:இந்த வாரம் எதைத் திருப்ப 349x29",
+   "button:மின்சுற்றுகளில் அடிக்கடி 312x29"
+  ],
+  "mainWidth": 1032,
+  "h1": "படிப்பு வழிகாட்டி"
+ },
+ {
+  "name": "student-ask",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 15,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "பாடத்திட்டத்திடம் கேளுங்கள்"
+ },
+ {
+  "name": "dialog-change-password",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 27,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "என் பணிகள்"
+ },
+ {
+  "name": "teacher-assignments",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 28,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "பணிகள்"
+ },
+ {
+  "name": "teacher-games",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 57,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "விளையாட்டுக் களஞ்சியம்"
+ },
+ {
+  "name": "teacher-documents",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 21,
+  "under44": 3,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18",
+   "input: 278x23"
+  ],
+  "mainWidth": 1032,
+  "h1": "ஆவணங்கள்"
+ },
+ {
+  "name": "teacher-copilot",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 17,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "AI உதவியாளர்"
+ },
+ {
+  "name": "teacher-questions",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 30,
+  "under44": 10,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18",
+   "input: 13x45",
+   "button:நீக்கு 34x45",
+   "input: 13x45",
+   "button:நீக்கு 34x45"
+  ],
+  "mainWidth": 1032,
+  "h1": "கேள்விகள் & வினாடி வினாக்கள்"
+ },
+ {
+  "name": "teacher-insights",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 17,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "வகுப்பு நுண்ணறிவு"
+ },
+ {
+  "name": "teacher-quality",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 18,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "கேள்வித் தரம்"
+ },
+ {
+  "name": "teacher-ask",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 19,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "பாடத்திட்டத்திடம் கேளுங்கள்"
+ },
+ {
+  "name": "dialog-feedback",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 33,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "பணிகள்"
+ },
+ {
+  "name": "dialog-menu",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 28,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "பணிகள்"
+ },
+ {
+  "name": "popover-notifications",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 28,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "பணிகள்"
+ },
+ {
+  "name": "admin-dashboard",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 15,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Demo Public School"
+ },
+ {
+  "name": "admin-school",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 29,
+  "under44": 6,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18",
+   "button:× 6x19",
+   "button:× 6x19",
+   "input: 13x13",
+   "input: 13x13"
+  ],
+  "mainWidth": 1032,
+  "h1": "வகுப்புகள் & பாடங்கள்"
+ },
+ {
+  "name": "admin-people",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 26,
+  "under44": 4,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18",
+   "button:× 6x19",
+   "a:தரவை ஏற்றுமதி செய் 165x23"
+  ],
+  "mainWidth": 1032,
+  "h1": "பயனர்கள்"
+ },
+ {
+  "name": "admin-traces",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 16,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "AI பதிவுகள்"
+ },
+ {
+  "name": "admin-feedback",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 17,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "கருத்துகள்"
+ },
+ {
+  "name": "parent-home",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 9,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "என் குழந்தைகள்"
+ }
+]

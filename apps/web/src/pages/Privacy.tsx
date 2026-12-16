@@ -1,24 +1,46 @@
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { LanguageSwitch } from "../components/LanguageSwitch";
-import { PrivacyNotice } from "../components/PrivacyNotice";
+import { Icon } from "../components/icons";
+import { PlainShell } from "../components/PlainShell";
+import { PRIVACY_SECTIONS, PrivacyNotice, privacyAnchor } from "../components/PrivacyNotice";
 
 /** Public: anyone can read the notice before they have an account, e.g. a parent asked to agree. */
 export function Privacy() {
   const { t } = useTranslation();
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-sky-50 p-4">
-      <div className="mx-auto max-w-2xl rounded-2xl bg-white p-8 shadow-lg">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <span className="text-2xl font-bold text-indigo-700">EduQuest</span>
-          <LanguageSwitch signedIn={false} />
+    <PlainShell signedIn={false}>
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 md:py-12 lg:grid lg:grid-cols-[13rem_minmax(0,68ch)] lg:gap-14">
+        <nav aria-labelledby="privacy-contents" className="hidden lg:block">
+          <div className="sticky top-8">
+            <p id="privacy-contents" className="mb-3 text-sm font-semibold text-ink-muted">
+              {t("privacy.contents")}
+            </p>
+            <ul className="space-y-0.5 border-l border-seam">
+              {PRIVACY_SECTIONS.map((s) => (
+                <li key={s}>
+                  <a
+                    href={`#${privacyAnchor(s)}`}
+                    className="-ml-px flex min-h-11 items-center border-l-2 border-transparent py-1 pl-3 text-sm text-ink-muted hover:border-action hover:text-ink"
+                  >
+                    {t(`privacy.${s}Title`)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </nav>
+        <div className="max-w-[68ch]">
+          <h1 className="mb-2 text-3xl font-bold md:text-4xl">{t("privacy.title")}</h1>
+          <PrivacyNotice />
+          <Link
+            to="/"
+            className="mt-10 inline-flex min-h-11 items-center gap-2 rounded-md pr-2 font-semibold text-action hover:text-action-hover hover:underline"
+          >
+            <Icon name="arrowLeft" size={18} />
+            {t("privacy.back")}
+          </Link>
         </div>
-        <h1 className="mb-4 text-xl font-semibold">{t("privacy.title")}</h1>
-        <PrivacyNotice />
-        <Link to="/" className="mt-6 inline-block text-sm text-indigo-600 hover:underline">
-          ← {t("privacy.back")}
-        </Link>
-      </div>
-    </div>
+      </main>
+    </PlainShell>
   );
 }

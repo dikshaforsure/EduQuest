@@ -1,0 +1,77 @@
+[
+ {
+  "name": "student-home",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 13,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "என் பணிகள்"
+ },
+ {
+  "name": "student-home-game-open",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 15,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "என் பணிகள்"
+ },
+ {
+  "name": "student-result",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 9,
+  "under44": 1,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "Litmus warm-up"
+ },
+ {
+  "name": "student-home",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 18,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "என் பணிகள்"
+ },
+ {
+  "name": "student-home-game-open",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 20,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "என் பணிகள்"
+ },
+ {
+  "name": "student-result",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 14,
+  "under44": 2,
+  "smallest": [
+   "a:முதன்மைப் பகுதிக்குச் செ 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Litmus warm-up"
+ }
+]

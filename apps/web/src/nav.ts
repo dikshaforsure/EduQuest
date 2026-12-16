@@ -1,6 +1,6 @@
 import type { Me } from "./types";
 
-type NavKey =
+export type NavKey =
   | "dashboard" | "school" | "people" | "traces"
   | "assignments" | "games" | "documents" | "copilot" | "questions" | "insights" | "quality" | "ask"
   | "myAssignments" | "myProgress" | "coach" | "children" | "feedback";

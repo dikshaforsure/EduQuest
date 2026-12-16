@@ -1,0 +1,77 @@
+[
+ {
+  "name": "student-home",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 12,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "My Assignments"
+ },
+ {
+  "name": "student-home-game-open",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 14,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "My Assignments"
+ },
+ {
+  "name": "student-result",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 9,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "Acids and bases check"
+ },
+ {
+  "name": "student-home",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 17,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "My Assignments"
+ },
+ {
+  "name": "student-home-game-open",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 19,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "My Assignments"
+ },
+ {
+  "name": "student-result",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 14,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Acids and bases check"
+ }
+]

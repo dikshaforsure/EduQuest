@@ -1,0 +1,736 @@
+[
+ {
+  "name": "login",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 7,
+  "under44": 2,
+  "smallest": [
+   "a:Register your school 130x21",
+   "a:Privacy notice 279x19"
+  ],
+  "mainWidth": null,
+  "h1": "Sign in"
+ },
+ {
+  "name": "register",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 9,
+  "under44": 2,
+  "smallest": [
+   "a:Sign in 43x21",
+   "a:Privacy notice 279x19"
+  ],
+  "mainWidth": null,
+  "h1": "Register your school"
+ },
+ {
+  "name": "privacy",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 3,
+  "under44": 1,
+  "smallest": [
+   "a:← Back 47x23"
+  ],
+  "mainWidth": null,
+  "h1": "Privacy notice"
+ },
+ {
+  "name": "student-home",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 15,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "My Assignments"
+ },
+ {
+  "name": "student-home-game-open",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 17,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "a:Open on Wordwall ↗ 118x18"
+  ],
+  "mainWidth": 375,
+  "h1": "My Assignments"
+ },
+ {
+  "name": "student-quiz",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 13,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "Litmus warm-up"
+ },
+ {
+  "name": "student-result",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 9,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "Acids and bases check"
+ },
+ {
+  "name": "student-progress",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 8,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "a:Open on Wordwall ↗ 118x18"
+  ],
+  "mainWidth": 375,
+  "h1": "My Progress"
+ },
+ {
+  "name": "student-coach",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 12,
+  "under44": 4,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "button:Help me prepare for my a 214x29",
+   "button:What should I revise thi 202x29",
+   "button:I keep getting circuits  186x29"
+  ],
+  "mainWidth": 375,
+  "h1": "Study Coach"
+ },
+ {
+  "name": "student-ask",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 10,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "Ask the Syllabus"
+ },
+ {
+  "name": "dialog-change-password",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 15,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "My Assignments"
+ },
+ {
+  "name": "teacher-assignments",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 15,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "Assignments"
+ },
+ {
+  "name": "teacher-games",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 44,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "Game Repository"
+ },
+ {
+  "name": "teacher-documents",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 8,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 278x23"
+  ],
+  "mainWidth": 375,
+  "h1": "Documents"
+ },
+ {
+  "name": "teacher-copilot",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 4,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "AI Copilot"
+ },
+ {
+  "name": "teacher-questions",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 17,
+  "under44": 9,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 13x68",
+   "button:Delete 37x68",
+   "input: 13x45",
+   "button:Delete 37x45",
+   "input: 13x68"
+  ],
+  "mainWidth": 375,
+  "h1": "Questions & Quizzes"
+ },
+ {
+  "name": "teacher-insights",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 4,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "Class Insights"
+ },
+ {
+  "name": "teacher-quality",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 5,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "Question Quality"
+ },
+ {
+  "name": "teacher-ask",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 6,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "Ask the Syllabus"
+ },
+ {
+  "name": "dialog-feedback",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 35,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 375,
+  "h1": "Assignments"
+ },
+ {
+  "name": "dialog-menu",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 30,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 375,
+  "h1": "Assignments"
+ },
+ {
+  "name": "popover-notifications",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 15,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "Assignments"
+ },
+ {
+  "name": "admin-dashboard",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 5,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "Demo Public School"
+ },
+ {
+  "name": "admin-school",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 19,
+  "under44": 5,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "button:× 6x19",
+   "button:× 6x19",
+   "input: 13x13",
+   "input: 13x13"
+  ],
+  "mainWidth": 375,
+  "h1": "Classes & Subjects"
+ },
+ {
+  "name": "admin-people",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 16,
+  "under44": 3,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "button:× 6x19",
+   "a:Export data 75x23"
+  ],
+  "mainWidth": 375,
+  "h1": "People"
+ },
+ {
+  "name": "admin-traces",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 6,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "AI Traces"
+ },
+ {
+  "name": "admin-feedback",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 7,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "Feedback"
+ },
+ {
+  "name": "parent-home",
+  "width": 375,
+  "overflow": 0,
+  "interactive": 3,
+  "under44": 1,
+  "smallest": [
+   "a:Skip to main content 32x24"
+  ],
+  "mainWidth": 375,
+  "h1": "My Children"
+ },
+ {
+  "name": "login",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 7,
+  "under44": 1,
+  "smallest": [
+   "a:Register your school 144x22"
+  ],
+  "mainWidth": 698,
+  "h1": "Sign in"
+ },
+ {
+  "name": "register",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 9,
+  "under44": 1,
+  "smallest": [
+   "a:Sign in 48x22"
+  ],
+  "mainWidth": 698,
+  "h1": "Register your school"
+ },
+ {
+  "name": "privacy",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 3,
+  "under44": 1,
+  "smallest": [
+   "a:← Back 47x23"
+  ],
+  "mainWidth": null,
+  "h1": "Privacy notice"
+ },
+ {
+  "name": "student-home",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 20,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "My Assignments"
+ },
+ {
+  "name": "student-home-game-open",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 22,
+  "under44": 3,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18",
+   "a:Open on Wordwall ↗ 118x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "My Assignments"
+ },
+ {
+  "name": "student-quiz",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 18,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Litmus warm-up"
+ },
+ {
+  "name": "student-result",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 14,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Acids and bases check"
+ },
+ {
+  "name": "student-progress",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 13,
+  "under44": 3,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18",
+   "a:Open on Wordwall ↗ 118x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "My Progress"
+ },
+ {
+  "name": "student-coach",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 17,
+  "under44": 5,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18",
+   "button:Help me prepare for my a 214x29",
+   "button:What should I revise thi 202x29",
+   "button:I keep getting circuits  186x29"
+  ],
+  "mainWidth": 1032,
+  "h1": "Study Coach"
+ },
+ {
+  "name": "student-ask",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 15,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Ask the Syllabus"
+ },
+ {
+  "name": "dialog-change-password",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 25,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "My Assignments"
+ },
+ {
+  "name": "teacher-assignments",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 28,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Assignments"
+ },
+ {
+  "name": "teacher-games",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 57,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Game Repository"
+ },
+ {
+  "name": "teacher-documents",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 21,
+  "under44": 3,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18",
+   "input: 278x23"
+  ],
+  "mainWidth": 1032,
+  "h1": "Documents"
+ },
+ {
+  "name": "teacher-copilot",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 17,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "AI Copilot"
+ },
+ {
+  "name": "teacher-questions",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 30,
+  "under44": 10,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18",
+   "input: 13x45",
+   "button:Delete 37x45",
+   "input: 13x45",
+   "button:Delete 37x45"
+  ],
+  "mainWidth": 1032,
+  "h1": "Questions & Quizzes"
+ },
+ {
+  "name": "teacher-insights",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 17,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Class Insights"
+ },
+ {
+  "name": "teacher-quality",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 18,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Question Quality"
+ },
+ {
+  "name": "teacher-ask",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 19,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Ask the Syllabus"
+ },
+ {
+  "name": "dialog-feedback",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 33,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Assignments"
+ },
+ {
+  "name": "dialog-menu",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 28,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Assignments"
+ },
+ {
+  "name": "popover-notifications",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 28,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Assignments"
+ },
+ {
+  "name": "admin-dashboard",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 15,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Demo Public School"
+ },
+ {
+  "name": "admin-school",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 29,
+  "under44": 6,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18",
+   "button:× 6x19",
+   "button:× 6x19",
+   "input: 13x13",
+   "input: 13x13"
+  ],
+  "mainWidth": 1032,
+  "h1": "Classes & Subjects"
+ },
+ {
+  "name": "admin-people",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 26,
+  "under44": 4,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18",
+   "button:× 6x19",
+   "a:Export data 75x23"
+  ],
+  "mainWidth": 1032,
+  "h1": "People"
+ },
+ {
+  "name": "admin-traces",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 16,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "AI Traces"
+ },
+ {
+  "name": "admin-feedback",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 17,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "Feedback"
+ },
+ {
+  "name": "parent-home",
+  "width": 1280,
+  "overflow": 0,
+  "interactive": 9,
+  "under44": 2,
+  "smallest": [
+   "a:Skip to main content 32x24",
+   "input: 18x18"
+  ],
+  "mainWidth": 1032,
+  "h1": "My Children"
+ }
+]

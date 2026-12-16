@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api";
 import type { Question } from "../../types";
-import { Badge, Button, ErrorText, Input, Textarea } from "../../components/ui";
+import { Badge, Button, ErrorText, Field, Input, Textarea, cx } from "../../components/ui";
+import { Icon } from "../../components/icons";
 
 interface ChunkView {
   id: string;
@@ -32,28 +33,49 @@ export function QuestionEditor({ q }: { q: Question }) {
     },
   });
 
+  const name = `correct-${q.id}`;
   return (
-    <div className="rounded-lg border border-slate-200 p-4">
+    <li className="px-4 py-4 sm:px-5">
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <Badge tone={q.status === "APPROVED" ? "green" : q.status === "REJECTED" ? "rose" : "amber"}>{t(`editor.status.${q.status}`)}</Badge>
         {q.origin === "AI" && <Badge tone="indigo">{t("editor.aiDraft")}</Badge>}
-        <span className="text-xs text-slate-500">{q.chapter}</span>
+        <span className="text-sm text-ink-muted">{q.chapter}</span>
       </div>
       {edit ? (
-        <div className="space-y-2">
-          <Textarea rows={2} value={draft.prompt} onChange={(e) => setDraft({ ...draft, prompt: e.target.value })} />
-          {draft.options.map((o, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <input type="radio" checked={draft.correctIndex === i} onChange={() => setDraft({ ...draft, correctIndex: i })} title={t("questions.correct")} />
-              <Input value={o} onChange={(e) => setDraft({ ...draft, options: draft.options.map((x, j) => (j === i ? e.target.value : x)) })} />
-            </div>
-          ))}
-          <Textarea rows={2} placeholder={t("editor.explanation")} value={draft.explanation} onChange={(e) => setDraft({ ...draft, explanation: e.target.value })} />
-          <div className="flex gap-2">
+        <div className="space-y-4">
+          <Field label={t("questions.question")}>
+            <Textarea rows={2} value={draft.prompt} onChange={(e) => setDraft({ ...draft, prompt: e.target.value })} />
+          </Field>
+          <fieldset className="space-y-3">
+            <legend className="mb-2 text-sm text-ink-muted">{t("questions.correctHint")}</legend>
+            {draft.options.map((o, i) => {
+              const letter = String.fromCharCode(65 + i);
+              return (
+                <div key={i} className="flex items-end gap-3">
+                  <input
+                    type="radio"
+                    name={name}
+                    checked={draft.correctIndex === i}
+                    onChange={() => setDraft({ ...draft, correctIndex: i })}
+                    aria-label={t("questions.correctIs", { letter })}
+                    className="mb-3 size-5 shrink-0 accent-action"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <Field label={t("questions.option", { letter })}>
+                      <Input value={o} onChange={(e) => setDraft({ ...draft, options: draft.options.map((x, j) => (j === i ? e.target.value : x)) })} />
+                    </Field>
+                  </div>
+                </div>
+              );
+            })}
+          </fieldset>
+          <Field label={t("editor.explanation")}>
+            <Textarea rows={2} value={draft.explanation} onChange={(e) => setDraft({ ...draft, explanation: e.target.value })} />
+          </Field>
+          <div className="flex flex-wrap gap-2">
             <Button
-              onClick={() =>
-                save.mutate({ prompt: draft.prompt, options: draft.options, correctIndex: draft.correctIndex, explanation: draft.explanation })
-              }
+              busy={save.isPending}
+              onClick={() => save.mutate({ prompt: draft.prompt, options: draft.options, correctIndex: draft.correctIndex, explanation: draft.explanation })}
             >
               {t("common.save")}
             </Button>
@@ -64,26 +86,33 @@ export function QuestionEditor({ q }: { q: Question }) {
         </div>
       ) : (
         <>
-          <p className="mb-2 font-medium">{q.prompt}</p>
-          <ol className="mb-2 space-y-1 text-sm">
+          <p className="mb-2 font-semibold text-pretty">{q.prompt}</p>
+          <ol className="mb-2 space-y-1">
             {q.options.map((o, i) => (
-              <li key={i} className={i === q.correctIndex ? "font-semibold text-emerald-700" : "text-slate-700"}>
-                {String.fromCharCode(65 + i)}. {o} {i === q.correctIndex && "✓"}
+              <li key={i} className={cx("flex flex-wrap items-baseline gap-x-2 rounded-md px-2 py-1", i === q.correctIndex && "bg-done-tint")}>
+                <span className="font-bold text-ink-muted">{String.fromCharCode(65 + i)}</span>
+                <span className={cx("flex-1", i === q.correctIndex && "font-semibold")}>{o}</span>
+                {i === q.correctIndex && (
+                  <span className="inline-flex items-center gap-1 text-sm font-semibold text-done">
+                    <Icon name="check" size={16} />
+                    {t("questions.correct")}
+                  </span>
+                )}
               </li>
             ))}
           </ol>
-          {q.explanation && <p className="text-sm text-slate-500">{q.explanation}</p>}
+          {q.explanation && <p className="text-ink-muted">{q.explanation}</p>}
         </>
       )}
       {showSource && source.data && (
-        <blockquote className="mt-3 border-l-4 border-indigo-200 bg-indigo-50/50 p-3 text-xs text-slate-600">
-          <div className="mb-1 font-medium">
-            {t("editor.source", { title: source.data.document.title, page: source.data.page })}
-          </div>
+        <blockquote className="mt-3 rounded-md border border-seam bg-sunk p-3 text-sm text-ink">
+          <p className="mb-1 font-semibold">{t("editor.source", { title: source.data.document.title, page: source.data.page })}</p>
           {source.data.text}
         </blockquote>
       )}
-      <ErrorText error={save.error} />
+      <div className="mt-2 empty:hidden">
+        <ErrorText error={save.error} />
+      </div>
       {!edit && (
         <div className="mt-3 flex flex-wrap gap-2">
           {q.status !== "APPROVED" && <Button onClick={() => save.mutate({ status: "APPROVED" })}>{t("editor.approve")}</Button>}
@@ -96,12 +125,12 @@ export function QuestionEditor({ q }: { q: Question }) {
             {t("editor.edit")}
           </Button>
           {q.sourceChunkIds.length > 0 && (
-            <Button variant="ghost" onClick={() => setShowSource(!showSource)}>
+            <Button variant="ghost" onClick={() => setShowSource(!showSource)} aria-expanded={showSource}>
               {showSource ? t("editor.hideSource") : t("editor.viewSource")}
             </Button>
           )}
         </div>
       )}
-    </div>
+    </li>
   );
 }

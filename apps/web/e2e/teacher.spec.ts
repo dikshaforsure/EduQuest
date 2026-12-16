@@ -6,10 +6,10 @@ test("the teacher writes a question, builds a quiz and assigns it to 7-A", async
   await page.goto("/teacher/questions");
 
   await page.getByRole("button", { name: "Write a question" }).click();
-  await page.getByPlaceholder("Chapter / topic").fill("Photosynthesis");
-  await page.getByPlaceholder("Question", { exact: true }).fill("Which gas do plants take in for photosynthesis?");
+  await page.getByLabel("Chapter / topic").fill("Photosynthesis");
+  await page.getByLabel("Question", { exact: true }).fill("Which gas do plants take in for photosynthesis?");
   for (const [i, text] of ["Carbon dioxide", "Oxygen", "Nitrogen", "Helium"].entries()) {
-    await page.getByPlaceholder(`Option ${String.fromCharCode(65 + i)}`).fill(text);
+    await page.getByLabel(`Option ${String.fromCharCode(65 + i)}`, { exact: true }).fill(text);
   }
   await page.locator('input[name="correct"]').first().check();
   await page.getByRole("button", { name: "Add to bank" }).click();
