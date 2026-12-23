@@ -16,6 +16,7 @@ import { queueReachable } from "./services/queue.js";
 import { mlHealth } from "./services/ml.js";
 import { aiHealth } from "./services/llm.js";
 import { me, requireAuth } from "./auth.js";
+import { compressedAssets, stripForwardedPorts } from "./web.js";
 import { authRouter } from "./routes/auth.js";
 import { adminRouter } from "./routes/admin.js";
 import { gamesRouter } from "./routes/games.js";
@@ -34,6 +35,7 @@ import { parentRouter } from "./routes/parent.js";
 export function createApp() {
   const app = express();
   app.set("trust proxy", 1);
+  app.use(stripForwardedPorts);
   app.use(
     helmet({
       contentSecurityPolicy: {
@@ -133,6 +135,7 @@ export function createApp() {
   // In production the API also serves the built React app (one origin, so the session cookie just works).
   const webDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web/dist");
   if (existsSync(webDist)) {
+    app.use(compressedAssets(webDist));
     app.use(express.static(webDist, { index: false, maxAge: "1h" }));
     app.get(/^(?!\/api).*/, (_req, res) => res.sendFile(path.join(webDist, "index.html")));
   }
