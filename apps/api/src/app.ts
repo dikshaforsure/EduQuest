@@ -44,8 +44,12 @@ export function createApp() {
           "frame-src": ["'self'", "https://wordwall.net", "https://www.wordwall.net"],
           // The browser's Sentry SDK (Phase 2.6) posts error reports to Sentry's ingest hosts.
           "connect-src": ["'self'", "https://*.ingest.sentry.io", "https://*.ingest.us.sentry.io", "https://*.ingest.de.sentry.io"],
+          // Only the owner's portfolio (dikshaa.me) may show EduQuest in a frame; every other site is refused.
+          "frame-ancestors": ["'self'", "https://dikshaa.me", "https://www.dikshaa.me"],
         },
       },
+      // X-Frame-Options cannot list allowed sites, so frame-ancestors above replaces it.
+      xFrameOptions: false,
     }),
   );
   app.use(
