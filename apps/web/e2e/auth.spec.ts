@@ -35,3 +35,16 @@ test("signing out ends the session", async ({ page }) => {
   await page.goto("/teacher/assignments");
   await expect(page).toHaveURL(/\/login|\/$/);
 });
+
+test("signing out without a connection says so, and works once it is back", async ({ page }) => {
+  await login(page, USERS.teacher);
+  await expect(page).toHaveURL(/\/teacher/);
+  await page.route("**/api/auth/logout", (route) => route.abort("internetdisconnected"));
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("alert")).toContainText("you're still signed in");
+  await expect(page).toHaveURL(/\/teacher/);
+
+  await page.unroute("**/api/auth/logout");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login/);
+});

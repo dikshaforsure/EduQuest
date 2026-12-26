@@ -19,6 +19,7 @@ export const en = {
     confirmDelete: "Delete {{name}}?",
     loading: "Loading…",
     signOut: "Sign out",
+    signOutFailed: "Couldn't sign out, so you're still signed in. Check your internet connection and try again.",
     email: "Email",
     password: "Password",
     language: "Language",

@@ -1,15 +1,16 @@
-import { useRef, useState, type ReactNode } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { NavLink } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import type { Me } from "../types";
+import { useSignOut } from "../useSignOut";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { NotificationBell } from "./Notifications";
 import { FeedbackButton, FeedbackDialog } from "./FeedbackButton";
 import { ChangePassword, ChangePasswordDialog } from "./ChangePassword";
 import { navFor, type NavKey } from "../nav";
-import { Dialog, IconButton, cx } from "./ui";
+import { Dialog, ErrorText, IconButton, Spinner, cx } from "./ui";
 import { Icon, KolamMark, type IconName } from "./icons";
 
 const NAV_ICON: Record<NavKey, IconName> = {
@@ -187,13 +188,13 @@ export function Brand() {
 function Account({ me, tone, onOpenDialog }: { me: Me; tone: "rail" | "light"; onOpenDialog?: (d: "feedback" | "password") => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const navigate = useNavigate();
   const onRail = tone === "rail";
-  const logout = async () => {
-    await api.post("/auth/logout");
-    qc.clear();
-    navigate("/login");
-  };
+  const { signOut, busy: signingOut, error: signOutError } = useSignOut();
+  // The rail scrolls on a short screen, and this sits at its very end.
+  const signOutRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (signOutError) signOutRow.current?.scrollIntoView({ block: "nearest" });
+  }, [signOutError]);
   const quiet = cx(
     "flex min-h-11 w-full items-center gap-2.5 rounded-md px-2 text-left text-sm font-medium transition-colors duration-150",
     onRail ? "text-rail-ink hover:bg-white/10 hover:text-white" : "text-ink hover:bg-sunk",
@@ -224,9 +225,12 @@ function Account({ me, tone, onOpenDialog }: { me: Me; tone: "rail" | "light"; o
         <FeedbackButton className={quiet} onOpen={onOpenDialog && (() => onOpenDialog("feedback"))} />
         <ChangePassword className={quiet} onOpen={onOpenDialog && (() => onOpenDialog("password"))} />
       </div>
-      <div className={cx("-mx-2 border-t pt-3", onRail ? "border-white/15" : "border-seam")}>
-        <button type="button" onClick={logout} className={cx(quiet, onRail ? "hover:text-white" : "text-late hover:bg-late-tint")}>
-          <Icon name="signOut" />
+      <div ref={signOutRow} className={cx("-mx-2 border-t pt-3", onRail ? "border-white/15" : "border-seam")}>
+        <div className="mb-2 empty:hidden">
+          <ErrorText error={signOutError} />
+        </div>
+        <button type="button" onClick={signOut} aria-busy={signingOut || undefined} className={cx(quiet, onRail ? "hover:text-white" : "text-late hover:bg-late-tint")}>
+          {signingOut ? <Spinner /> : <Icon name="signOut" />}
           {t("common.signOut")}
         </button>
       </div>

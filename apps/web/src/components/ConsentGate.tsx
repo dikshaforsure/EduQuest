@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { PRIVACY_VERSION } from "@eduquest/shared";
 import { api } from "../api";
 import { Button, ErrorText } from "./ui";
+import { useSignOut } from "../useSignOut";
 import { PlainShell } from "./PlainShell";
 import { PrivacyNotice } from "./PrivacyNotice";
 
@@ -15,7 +15,6 @@ import { PrivacyNotice } from "./PrivacyNotice";
 export function ConsentGate() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const accept = async () => {
@@ -30,11 +29,7 @@ export function ConsentGate() {
       setBusy(false);
     }
   };
-  const signOut = async () => {
-    await api.post("/auth/logout").catch(() => undefined);
-    qc.clear();
-    navigate("/login");
-  };
+  const { signOut, busy: signingOut, error: signOutError } = useSignOut();
   return (
     <PlainShell signedIn>
       <main className="mx-auto max-w-[68ch] px-4 pt-8 sm:px-6 md:pt-12">
@@ -49,13 +44,13 @@ export function ConsentGate() {
       <div className="sticky bottom-0 z-10 mt-8 border-t border-seam bg-surface pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto max-w-[68ch] px-4 py-3 sm:px-6">
           <div className="mb-2 empty:hidden">
-            <ErrorText error={error} />
+            <ErrorText error={error ?? signOutError} />
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
             <Button onClick={accept} busy={busy} className="w-full sm:w-auto">
               {t("consent.agree")}
             </Button>
-            <Button variant="ghost" onClick={signOut} className="w-full sm:w-auto">
+            <Button variant="ghost" onClick={signOut} busy={signingOut} className="w-full sm:w-auto">
               {t("consent.signOut")}
             </Button>
           </div>
